@@ -257,11 +257,12 @@ Item {
             }
         }
 
+        // Not the X: that closes a panel you opened. This clears the notification, wherever it is shown.
         StatusGlyph {
             anchors.centerIn: parent
             width: Theme.px(12)
             height: Theme.px(12)
-            icon: "close"
+            icon: "check"
         }
 
         MouseArea {
