@@ -10,6 +10,8 @@ input {
     touchpad {
         tap
         natural-scroll
+        // The MacBook's pad scrolls too far per swipe at 1; this scales every app's scrolling.
+        scroll-factor 0.5
     }
 }
 

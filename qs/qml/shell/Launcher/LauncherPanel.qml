@@ -490,9 +490,16 @@ Item {
                     cellWidth: Math.floor(width / columns)
                     cellHeight: root.listView ? Theme.px(40) : root.view === "small" ? Theme.px(70) : Theme.px(88)
                     boundsBehavior: Flickable.StopAtBounds
+                    flickDeceleration: 1800
+                    maximumFlickVelocity: 5000
                     highlightMoveDuration: 0
                     currentIndex: 0
                     keyNavigationEnabled: false
+
+                    // The same wheel and touchpad behaviour as every other list.
+                    WheelScroll {
+                        view: grid
+                    }
 
                     delegate: Item {
                         id: cell

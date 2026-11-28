@@ -1,10 +1,19 @@
 # Shared system configuration — common to all hosts
 { config, lib, pkgs, inputs, ... }:
 let
-  # On the NVIDIA machine, Electron apps with no use for the graphics card stay off it: their GPU
-  # processes logged driver errors (Xid 32) as they started, and the desktop froze twice soon after one
-  # did. Empty everywhere else.
+  # On the NVIDIA machine, only what needs the graphics card uses it: the browser, games, the emulator,
+  # the shell and the terminal. Electron and Chromium-based apps are kept off it: their GPU processes
+  # logged driver errors (Xid 32) as they started, and the desktop froze twice soon after one did. Empty
+  # everywhere else.
   offGpu = lib.optionalString (builtins.elem "nvidia" config.services.xserver.videoDrivers) "--disable-gpu";
+  # A package whose launcher `bin` passes that flag.
+  offCard = pkg: bin:
+    if offGpu == "" then pkg else pkgs.symlinkJoin {
+      name = "${pkg.name}-off-gpu";
+      paths = [ pkg ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      postBuild = "wrapProgram $out/bin/${bin} --add-flags ${offGpu}";
+    };
 in
 {
   imports = [
@@ -219,14 +228,9 @@ in
     yazi
     # Communication (Signal and WhatsApp are set per host)
     telegram-desktop
-    vesktop
-    element-desktop
-    (if offGpu == "" then bitwarden-desktop else symlinkJoin {
-      name = "${bitwarden-desktop.name}-off-gpu";
-      paths = [ bitwarden-desktop ];
-      nativeBuildInputs = [ makeWrapper ];
-      postBuild = "wrapProgram $out/bin/bitwarden --add-flags ${offGpu}";
-    })
+    (offCard vesktop "vesktop")
+    (element-desktop.override { commandLineArgs = offGpu; })
+    (offCard bitwarden-desktop "bitwarden")
     # Productivity
     # Electron does not know niri as a desktop and would keep Obsidian's keychain in plain text; this
     # names the keyring that is running (the same flag Signal gets).

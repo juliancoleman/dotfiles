@@ -58,6 +58,7 @@ Singleton {
     property bool keyboardAdaptive: true
     property int keyboardOffAfter: 30
 
+    onMotionChanged: Theme.motion = motion
     onDurationChanged: Theme.motionDuration = duration
     onSpringOvershootChanged: Theme.springOvershoot = springOvershoot
     onScaleChanged: Theme.scale = scale

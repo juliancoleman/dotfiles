@@ -210,6 +210,8 @@ QtObject {
     // One setting drives all of it. What moves (a size, a position) follows the chosen curve, overshoot and
     // all: easingFor, or the `Move` animation. What must not pass its target (a color, an opacity, a level)
     // follows the same curve with a spring settling instead of overshooting: settleFor, or `Settle`.
+    // The setting itself, for the few places with no `motion` handed to them (ClockConfig keeps it current).
+    property string motion: "easeOut"
     property int motionDuration: 250
     property real springOvershoot: 2.0
     // Share of the duration a hover or press layer takes, so it never trails the pointer.

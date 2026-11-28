@@ -170,6 +170,11 @@ over chrome, 44px targets, every state visible (hover, press, focus, on).
   arrives by itself (a notification peeking out of its badge) has no X: it leaves by itself. Clearing a
   notification is a different act with its own mark (`check`, in `NotificationRow`), the same in the open
   list and on a peeking card.
+- **Every list scrolls the same way.** `Common/WheelScroll` inside the Flickable (it is what
+  `Control/MomentumFlickable` and the launcher's grid use). A mouse wheel moves `Theme.px(120)` per notch,
+  glided; a touchpad moves with the fingers and coasts when they lift. The two are told apart by the
+  event's scroll phase: Qt on Wayland reports a wheel notch with a 15-pixel delta as well, so the pixel
+  delta alone cannot tell them apart, and a wheel taken for fingers crawls.
 - **A control-center page is one declaration.** `Control/ControlPage { panel; name; title; <content> }`
   inside `ControlCenter`: it shows while `page` is its `name`, and the panel reads its height and header
   title from whichever page is showing (`currentPage`). Adding a page is that block plus a tile that sets

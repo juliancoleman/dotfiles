@@ -83,7 +83,13 @@ in
     lm_sensors
     llama-cpp
     pcsx2
-    spotify
+    # Off the graphics card, like the other Chromium-based apps here (see offGpu in shared/system.nix).
+    (symlinkJoin {
+      name = "${spotify.name}-off-gpu";
+      paths = [ spotify ];
+      nativeBuildInputs = [ makeWrapper ];
+      postBuild = "wrapProgram $out/bin/spotify --add-flags --disable-gpu";
+    })
     xwayland-satellite
   ];
 
@@ -120,7 +126,7 @@ in
       executable = true;
       text = ''
         #!/bin/sh
-        exec ${pkgs.appimage-run}/bin/appimage-run         "$HOME/.local/opt/signal/signal-desktop.AppImage"         --password-store=gnome-libsecret         "$@"
+        exec ${pkgs.appimage-run}/bin/appimage-run         "$HOME/.local/opt/signal/signal-desktop.AppImage"         --password-store=gnome-libsecret         --disable-gpu         "$@"
       '';
     };
 
@@ -148,7 +154,7 @@ in
         #!/bin/sh
         export NIXOS_OZONE_WL=0
         export DISPLAY="''${DISPLAY:-:0}"
-        exec ${pkgs.whatsapp-electron}/bin/whatsapp-electron --ozone-platform=x11 "$@"
+        exec ${pkgs.whatsapp-electron}/bin/whatsapp-electron --ozone-platform=x11 --disable-gpu "$@"
       '';
     };
 
