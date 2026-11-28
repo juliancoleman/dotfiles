@@ -162,6 +162,10 @@ over chrome, 44px targets, every state visible (hover, press, focus, on).
   `SettingsButton`/`MonthArrow`/`PanelCloseButton` (a panel's close action, standing where its trigger
   was). The three panels share one header: `diameter` tall, `panelHeaderInset` inside the gutter,
   `panelHeaderGap` above the content, and one content width (`Theme.px(298)`).
+- **A panel's contents do not rearrange.** The control center's header reads the same on every edge and
+  in both housings: where you are at the left (battery, or Back and the page's name), the actions at the
+  right in one order (Do Not Disturb, Power, Settings). Only the close action follows the anchor, on
+  every page; the end it lands on starts one slot further in (`header.leftReach`/`rightReach`).
 - **A control-center page is one declaration.** `Control/ControlPage { panel; name; title; <content> }`
   inside `ControlCenter`: it shows while `page` is its `name`, and the panel reads its height and header
   title from whichever page is showing (`currentPage`). Adding a page is that block plus a tile that sets

@@ -297,6 +297,9 @@ Item {
             visible: root.openP > 0.001
             enabled: root.opened
 
+            // The header reads the same on every edge and in both housings: where you are at the left (the
+            // battery, or a page's name), the actions at the right, always in one order. Only the close
+            // action follows the anchor, on every page; the end it lands on starts one slot further in.
             Item {
                 id: header
                 x: root.pad + Theme.panelHeaderInset
@@ -304,32 +307,24 @@ Item {
                 width: body.width - (root.pad + Theme.panelHeaderInset) * 2
                 height: root.diameter
 
+                readonly property real gap: 6
+                // How far the close action reaches in from each end; 0 where it isn't.
+                readonly property real leftReach: closeButton.visible && !root.circleRight
+                    ? closeButton.x + closeButton.width : 0
+                readonly property real rightReach: closeButton.visible && root.circleRight
+                    ? width - closeButton.x : 0
+
                 PageLayer {
                     home: true
                     motion: root.motion
                     shown: root.page === ""
                     anchors.fill: parent
 
-                    PanelCloseButton {
-                        id: closeButton
-                        opened: root.openP
-                        motion: root.motion
-                        label: I18n.tr("Close control center")
-                        visible: !root.closeActionInFace
-                        // Centered on the status circle it replaces, whichever end of the panel that is.
-                        readonly property real ringCenter: root.diameter / 2 - (root.pad + Theme.panelHeaderInset)
-                        triggerCenter: root.circleRight ? parent.width - ringCenter : ringCenter
-                        onActivated: root.close()
-                    }
-
                     Row {
                         id: batteryRow
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: root.circleRight ? (closeButton.visible ? closeButton.left : parent.right) : undefined
-                        anchors.left: root.circleRight ? undefined : (closeButton.visible ? closeButton.right : parent.left)
-                        anchors.rightMargin: 6
-                        anchors.leftMargin: 6
-                        layoutDirection: root.circleRight ? Qt.RightToLeft : Qt.LeftToRight
+                        anchors.left: parent.left
+                        anchors.leftMargin: header.leftReach + header.gap
                         spacing: 6
                         visible: root.status.battery.available
 
@@ -352,13 +347,13 @@ Item {
                         }
                     }
 
-                    // Settings, power and Do Not Disturb live in the header, beside the battery.
+                    // Do Not Disturb, power and settings, in that order, end at the right.
                     SettingsButton {
                         id: settings
                         opened: root.openP
                         motion: root.motion
                         anchors.verticalCenter: parent.verticalCenter
-                        x: root.circleRight ? 0 : parent.width - width
+                        x: parent.width - width - (header.rightReach > 0 ? header.rightReach + header.gap : 0)
                         onActivated: root.page = "settings"
                     }
 
@@ -367,7 +362,7 @@ Item {
                         opened: root.openP
                         motion: root.motion
                         anchors.verticalCenter: parent.verticalCenter
-                        x: root.circleRight ? settings.x + settings.width + 6 : settings.x - width - 6
+                        x: settings.x - width - header.gap
                         icon: "power-off"
                         label: I18n.tr("Power")
                         onActivated: root.page = "power"
@@ -377,7 +372,7 @@ Item {
                         opened: root.openP
                         motion: root.motion
                         anchors.verticalCenter: parent.verticalCenter
-                        x: root.circleRight ? power.x + power.width + 6 : power.x - width - 6
+                        x: power.x - width - header.gap
                         icon: "moon"
                         label: I18n.tr("Do Not Disturb")
                         toggle: true
@@ -396,13 +391,27 @@ Item {
 
                     BackButton {
                         anchors.left: parent.left
-                        anchors.leftMargin: -Theme.panelHeaderInset
+                        // Reaches out to the content's edge, unless the close action holds that end.
+                        anchors.leftMargin: header.leftReach > 0 ? header.leftReach + header.gap : -Theme.panelHeaderInset
                         anchors.verticalCenter: parent.verticalCenter
                         activeFocusOnTab: root.page !== ""
                         motion: root.motion
                         title: root.pageTitle
                         onActivated: root.page = root.parentPage()
                     }
+                }
+
+                // Last, so it stays above both layers.
+                PanelCloseButton {
+                    id: closeButton
+                    opened: root.openP
+                    motion: root.motion
+                    label: I18n.tr("Close control center")
+                    visible: !root.closeActionInFace
+                    // Centered on the status circle it replaces, whichever end of the panel that is.
+                    readonly property real ringCenter: root.diameter / 2 - (root.pad + Theme.panelHeaderInset)
+                    triggerCenter: root.circleRight ? parent.width - ringCenter : ringCenter
+                    onActivated: root.close()
                 }
             }
 
