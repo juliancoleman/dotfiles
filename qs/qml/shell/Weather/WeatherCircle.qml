@@ -20,9 +20,9 @@ Item {
     property real attach: 0
     property string motion: "easeOut"
     property bool docked: false
-    property Item slot: null
+    property Item anchorSlot: null
     property Item bodySlot: null
-    readonly property bool lent: docked && !!slot && !!bodySlot
+    readonly property bool lent: docked && !!anchorSlot && !!bodySlot
 
     // Steps aside for anything that opens over its spot, like the notification panel in pill mode.
     property bool yielding: false
@@ -31,8 +31,8 @@ Item {
     readonly property bool ready: !!WeatherService.current
     property real presence: 0
     readonly property real presenceP: Math.max(0, presence)
-    readonly property bool hovered: hit.containsMouse && (ready || opened)
-    readonly property bool pointerDown: hit.pressed
+    readonly property bool anchorHovered: anchorHit.containsMouse && (ready || opened)
+    readonly property bool pointerDown: anchorHit.pressed
     // Grows under the pointer the way the status ring and the notification badge do.
     property real hoverProgress: 0
     readonly property real hoverP: Math.max(0, hoverProgress)
@@ -42,12 +42,12 @@ Item {
     property bool opened: false
     property real openProgress: 0
     readonly property real openP: Math.max(0, openProgress)
-    readonly property bool closeActionInFace: lent && opened
+    readonly property bool closeInAnchor: lent && opened
 
     readonly property bool alongY: edge === "left" || edge === "right"
     // The capsule sits before the clock: to its left along a top/bottom bar, above it along a side bar.
-    readonly property bool circleRight: alongY ? edge === "right" : true
-    readonly property bool circleBottom: alongY ? true : edge === "bottom"
+    readonly property bool anchorRight: alongY ? edge === "right" : true
+    readonly property bool anchorBottom: alongY ? true : edge === "bottom"
     readonly property real room: Math.max(2, Math.round(diameter * 0.1))
     readonly property int iconSize: Math.round(diameter * (alongY ? 0.46 : 0.5))
     readonly property int labelSize: alongY ? periodSize : digitSize
@@ -98,7 +98,7 @@ Item {
             return
         opened = false
         openEase.aim(0)
-        aimHover(hit.containsMouse)
+        aimHover(anchorHit.containsMouse)
     }
 
     function aimHover(next) {
@@ -183,9 +183,9 @@ Item {
         color: Theme.surface
         clip: root.openP > 0.001
         scale: root.zoom
-        transformOrigin: root.circleRight
-            ? (root.circleBottom ? Item.BottomRight : Item.TopRight)
-            : (root.circleBottom ? Item.BottomLeft : Item.TopLeft)
+        transformOrigin: root.anchorRight
+            ? (root.anchorBottom ? Item.BottomRight : Item.TopRight)
+            : (root.anchorBottom ? Item.BottomLeft : Item.TopLeft)
         topLeftRadius: corner(root.edge === "top" || root.edge === "left", false)
         topRightRadius: corner(root.edge === "top" || root.edge === "right", !root.alongY)
         bottomLeftRadius: corner(root.edge === "bottom" || root.edge === "left", root.alongY)
@@ -196,10 +196,10 @@ Item {
             parent: root.lent ? root.bodySlot : housing
             width: root.panelWidth
             height: root.panelHeight
-            x: root.lent ? (parent.width - width) / 2 : root.circleRight ? housing.width - width : 0
+            x: root.lent ? (parent.width - width) / 2 : root.anchorRight ? housing.width - width : 0
             // Lent to the notch, the panel opens in the calendar's place, against the clock.
             y: root.lent ? (root.edge === "bottom" ? parent.height - height : 0)
-                : root.circleBottom ? housing.height - height : 0
+                : root.anchorBottom ? housing.height - height : 0
             opacity: Math.min(1, root.openP)
             visible: root.openP > 0.001
             enabled: root.opened
@@ -212,11 +212,11 @@ Item {
                 motion: root.motion
                 rowHeight: root.diameter
                 pad: root.pad
-                faceWidth: root.lent ? 0 : face.width
-                faceLeft: !root.lent && !root.circleRight
-                faceBottom: !root.lent && root.circleBottom
+                anchorWidth: root.lent ? 0 : face.width
+                anchorLeft: !root.lent && !root.anchorRight
+                anchorBottom: !root.lent && root.anchorBottom
                 maxHeight: Math.min(root.maxPanelHeight, root.reserveHeight - 40)
-                closeActionInFace: root.closeActionInFace
+                closeInAnchor: root.closeInAnchor
                 openProgress: root.openP
                 onCloseRequested: root.close()
             }
@@ -224,11 +224,11 @@ Item {
 
         Item {
             id: face
-            parent: root.lent ? root.slot : housing
+            parent: root.lent ? root.anchorSlot : housing
             width: root.alongY ? root.diameter : root.body
             height: root.diameter
-            x: root.lent ? (parent.width - width) / 2 : root.circleRight ? housing.width - width : 0
-            y: root.lent ? (parent.height - height) / 2 : root.circleBottom ? housing.height - height : 0
+            x: root.lent ? (parent.width - width) / 2 : root.anchorRight ? housing.width - width : 0
+            y: root.lent ? (parent.height - height) / 2 : root.anchorBottom ? housing.height - height : 0
             opacity: Math.min(root.presenceP, root.lent ? 1 : 1 - root.openP)
             Accessible.role: Accessible.Button
             Accessible.name: root.opened ? I18n.tr("Close weather")
@@ -236,7 +236,7 @@ Item {
 
             // In the notch, opening weather replaces its cloud and temperature with the close action.
             Item {
-                opacity: root.closeActionInFace ? 0 : 1
+                opacity: root.closeInAnchor ? 0 : 1
                 Behavior on opacity {
                     Settle { motion: root.motion }
                 }
@@ -261,7 +261,7 @@ Item {
             }
             CloseMark {
                 anchors.centerIn: parent
-                shown: root.closeActionInFace
+                shown: root.closeInAnchor
                 motion: root.motion
             }
 
@@ -273,14 +273,14 @@ Item {
                 motion: root.motion
                 fontPixelSize: root.labelSize
                 fontWeight: root.alongY ? Font.DemiBold : Theme.clockFontWeight
-                opacity: root.closeActionInFace ? 0 : 1
+                opacity: root.closeInAnchor ? 0 : 1
                 Behavior on opacity {
                     Settle { motion: root.motion }
                 }
             }
 
             MouseArea {
-                id: hit
+                id: anchorHit
                 anchors.fill: parent
                 hoverEnabled: true
                 // Open in the pill, the face has faded out and the panel's own close button sits where it

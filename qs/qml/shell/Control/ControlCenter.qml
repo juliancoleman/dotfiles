@@ -26,23 +26,23 @@ Item {
     readonly property real openP: Math.max(0, openProgress)
     readonly property real hoverP: Math.max(0, hoverProgress)
     readonly property real zoom: 1 + hoverP * (1 - Math.min(1, openP)) * (Theme.hoverZoom - 1)
-    readonly property bool pointerDown: circleHit.pressed
+    readonly property bool pointerDown: anchorHit.pressed
     property alias housingItem: housing
     readonly property alias status: status
-    readonly property bool circleHovered: circleHit.containsMouse
+    readonly property bool anchorHovered: anchorHit.containsMouse
 
     // Docked into the notch, the circle and body live inside the clock's housing instead of this one.
     property bool docked: false
-    property Item statusSlot: null
+    property Item anchorSlot: null
     property Item bodySlot: null
-    readonly property bool lent: docked && !!statusSlot && !!bodySlot
+    readonly property bool lent: docked && !!anchorSlot && !!bodySlot
     // Docked to the notch, the status circle itself becomes the close action, like weather and notifications.
-    readonly property bool closeActionInFace: lent && opened
+    readonly property bool closeInAnchor: lent && opened
     // The panel has finished folding away.
     signal folded()
 
-    readonly property bool circleRight: edge === "right"
-    readonly property bool circleBottom: edge === "bottom"
+    readonly property bool anchorRight: edge === "right"
+    readonly property bool anchorBottom: edge === "bottom"
 
     // Lent to the notch, the clock's housing supplies the gutter.
     readonly property real pad: lent ? 0 : Theme.panelPad
@@ -68,7 +68,7 @@ Item {
                 return pages[i]
         return null
     }
-    readonly property real contentY: circleBottom ? pad : diameter + Theme.panelHeaderGap
+    readonly property real contentY: anchorBottom ? pad : diameter + Theme.panelHeaderGap
     // Rows of a scrolling page stay within the height the bar reserves for this panel.
     readonly property real maxPageHeight: reserveHeight - diameter - Theme.panelHeaderGap - pad
     readonly property real pageContent: currentPage ? currentPage.height : grid.height
@@ -146,7 +146,7 @@ Item {
             return
         opened = false
         aimOpen(false)
-        aimHover(circleHit.containsMouse)
+        aimHover(anchorHit.containsMouse)
         if (motion === "none")
             page = ""
     }
@@ -273,12 +273,12 @@ Item {
         visible: !root.lent
         width: root.housingWidth
         height: root.housingHeight
-        x: root.circleRight ? root.width - width : 0
-        y: root.circleBottom ? root.height - height : 0
+        x: root.anchorRight ? root.width - width : 0
+        y: root.anchorBottom ? root.height - height : 0
         scale: root.zoom
-        transformOrigin: root.circleRight
-            ? (root.circleBottom ? Item.BottomRight : Item.TopRight)
-            : (root.circleBottom ? Item.BottomLeft : Item.TopLeft)
+        transformOrigin: root.anchorRight
+            ? (root.anchorBottom ? Item.BottomRight : Item.TopRight)
+            : (root.anchorBottom ? Item.BottomLeft : Item.TopLeft)
         color: Theme.surface
         clip: true
         topLeftRadius: root.corner(root.edge === "top" || root.edge === "left", true)
@@ -291,8 +291,8 @@ Item {
             parent: root.lent ? root.bodySlot : housing
             width: root.panelWidth
             height: root.panelHeight
-            x: root.lent ? 0 : root.circleRight ? housing.width - width : 0
-            y: root.lent ? 0 : root.circleBottom ? housing.height - height : 0
+            x: root.lent ? 0 : root.anchorRight ? housing.width - width : 0
+            y: root.lent ? 0 : root.anchorBottom ? housing.height - height : 0
             opacity: Math.min(1, root.openP)
             visible: root.openP > 0.001
             enabled: root.opened
@@ -303,15 +303,15 @@ Item {
             Item {
                 id: header
                 x: root.pad + Theme.panelHeaderInset
-                y: root.circleBottom ? body.height - root.diameter : 0
+                y: root.anchorBottom ? body.height - root.diameter : 0
                 width: body.width - (root.pad + Theme.panelHeaderInset) * 2
                 height: root.diameter
 
                 readonly property real gap: 6
                 // How far the close action reaches in from each end; 0 where it isn't.
-                readonly property real leftReach: closeButton.visible && !root.circleRight
+                readonly property real leftReach: closeButton.visible && !root.anchorRight
                     ? closeButton.x + closeButton.width : 0
-                readonly property real rightReach: closeButton.visible && root.circleRight
+                readonly property real rightReach: closeButton.visible && root.anchorRight
                     ? width - closeButton.x : 0
 
                 PageLayer {
@@ -407,10 +407,10 @@ Item {
                     opened: root.openP
                     motion: root.motion
                     label: I18n.tr("Close control center")
-                    visible: !root.closeActionInFace
+                    visible: !root.closeInAnchor
                     // Centered on the status circle it replaces, whichever end of the panel that is.
-                    readonly property real ringCenter: root.diameter / 2 - (root.pad + Theme.panelHeaderInset)
-                    triggerCenter: root.circleRight ? parent.width - ringCenter : ringCenter
+                    readonly property real anchorCenter: root.diameter / 2 - (root.pad + Theme.panelHeaderInset)
+                    triggerCenter: root.anchorRight ? parent.width - anchorCenter : anchorCenter
                     onActivated: root.close()
                 }
             }
@@ -802,29 +802,29 @@ Item {
 
         StatusIndicator {
             id: status
-            parent: root.lent ? root.statusSlot : housing
+            parent: root.lent ? root.anchorSlot : housing
             housed: false
-            x: root.lent ? 0 : root.circleRight ? housing.width - width : 0
-            y: root.lent ? 0 : root.circleBottom ? housing.height - height : 0
+            x: root.lent ? 0 : root.anchorRight ? housing.width - width : 0
+            y: root.lent ? 0 : root.anchorBottom ? housing.height - height : 0
             diameter: root.diameter
             edge: root.edge
             attach: root.attach
             motion: root.motion
             batteryPercentage: root.batteryPercentage
             tailLabelSize: root.tailLabelSize
-            closeAction: root.closeActionInFace
+            closeAction: root.closeInAnchor
             labelSuppressed: root.opened && !root.lent
             opacity: root.lent ? 1 : 1 - Math.min(1, root.openP)
 
             MouseArea {
-                id: circleHit
+                id: anchorHit
                 anchors.fill: parent
-                enabled: !root.opened || root.closeActionInFace
+                enabled: !root.opened || root.closeInAnchor
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onContainsMouseChanged: if (!pressed) root.aimHover(containsMouse)
                 Accessible.role: Accessible.Button
-                Accessible.name: root.closeActionInFace ? I18n.tr("Close control center") : I18n.tr("Control center")
+                Accessible.name: root.closeInAnchor ? I18n.tr("Close control center") : I18n.tr("Control center")
                 onPressed: root.toggle()
                 onReleased: root.aimHover(containsMouse)
             }

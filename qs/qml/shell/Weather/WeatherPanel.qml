@@ -13,18 +13,18 @@ Item {
     signal closeRequested()
 
     // The place row shares the capsule's height in the pill; its close action takes the capsule's place, like
-    // the control center's ring, so it sits where the pointer already is. faceWidth is 0 when the capsule isn't
+    // the control center's ring, so it sits where the pointer already is. anchorWidth is 0 when the capsule isn't
     // in this panel (lent to the notch, where the capsule itself becomes the close action).
     property real rowHeight: 26
-    property real faceWidth: 0
+    property real anchorWidth: 0
     // Which corner the capsule holds: below a bottom or side bar's pill the place row moves to the bottom with
     // it, and along a left bar the close action sits at the left end.
-    property bool faceLeft: false
-    property bool faceBottom: false
+    property bool anchorLeft: false
+    property bool anchorBottom: false
     // Where the screen runs out first, everything but the place row scrolls.
     property real maxHeight: Infinity
     // The notched weather trigger becomes the close action while this panel is open.
-    property bool closeActionInFace: false
+    property bool closeInAnchor: false
     // How far open the panel is, 0 to 1; the close action comes in with it.
     property real openProgress: 1
     property string motion: "easeOut"
@@ -99,7 +99,7 @@ Item {
     Item {
         id: placeRow
         x: root.pad
-        y: root.faceBottom ? scroller.y + scroller.height + Theme.panelHeaderGap : 0
+        y: root.anchorBottom ? scroller.y + scroller.height + Theme.panelHeaderGap : 0
         width: root.innerWidth
         height: root.rowHeight
 
@@ -107,8 +107,8 @@ Item {
         // action by the trigger's own width when that sits at the left.
         Row {
             readonly property real room: Math.max(0, root.innerWidth - x
-                - (root.closeActionInFace || root.faceLeft ? 0 : closeButton.width + Theme.px(8)) - Theme.px(14))
-            x: root.faceLeft && closeButton.visible ? root.rowHeight : Theme.panelHeaderInset
+                - (root.closeInAnchor || root.anchorLeft ? 0 : closeButton.width + Theme.px(8)) - Theme.px(14))
+            x: root.anchorLeft && closeButton.visible ? root.rowHeight : Theme.panelHeaderInset
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.px(4)
 
@@ -132,12 +132,12 @@ Item {
         PanelCloseButton {
             id: closeButton
             opened: root.openProgress
-            visible: !root.closeActionInFace
+            visible: !root.closeInAnchor
             label: I18n.tr("Close weather")
             motion: root.motion
             // Centered on the capsule's corner of the panel, whichever it is; at the row's end without one.
-            triggerCenter: root.faceWidth > 0
-                ? (root.faceLeft ? root.faceWidth / 2 : root.width - root.faceWidth / 2) - root.pad
+            triggerCenter: root.anchorWidth > 0
+                ? (root.anchorLeft ? root.anchorWidth / 2 : root.width - root.anchorWidth / 2) - root.pad
                 : parent.width - width / 2
             onActivated: root.closeRequested()
         }
@@ -146,7 +146,7 @@ Item {
     MomentumFlickable {
         id: scroller
         x: root.pad
-        y: root.faceBottom ? root.pad : placeRow.height + Theme.panelHeaderGap
+        y: root.anchorBottom ? root.pad : placeRow.height + Theme.panelHeaderGap
         width: root.innerWidth
         height: Math.max(0, Math.min(body.implicitHeight,
             root.maxHeight - placeRow.height - Theme.panelHeaderGap - root.pad))

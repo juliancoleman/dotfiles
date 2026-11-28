@@ -335,11 +335,11 @@ PanelWindow {
         NotificationCenter {
             id: notes
             x: root.vertical
-                ? (circleRight ? root.notesCross + root.diameter - width : root.notesCross)
+                ? (anchorRight ? root.notesCross + root.diameter - width : root.notesCross)
                 : root.notesAlong + root.diameter - width
             y: root.vertical
                 ? root.notesAlong + root.diameter - height
-                : (circleBottom ? root.notesCross + root.diameter - height : root.notesCross)
+                : (anchorBottom ? root.notesCross + root.diameter - height : root.notesCross)
             diameter: root.diameter
             edge: root.placement
             attach: root.join
@@ -350,18 +350,18 @@ PanelWindow {
             enabled: !root.covered
             quiet: root.calendarOpen || root.controlsOpen || root.weatherOpen || root.covered
             docked: root.docked
-            badgeSlot: notesSlot
+            anchorSlot: notesSlot
             bodySlot: clock.accessorySlot
         }
 
         WeatherCircle {
             id: weather
             x: root.vertical
-                ? (circleRight ? root.notesCross + root.diameter - width : root.notesCross)
+                ? (anchorRight ? root.notesCross + root.diameter - width : root.notesCross)
                 : root.weatherAlong + body - width
             y: root.vertical
                 ? root.weatherAlong + body - height
-                : (circleBottom ? root.notesCross + root.diameter - height : root.notesCross)
+                : (anchorBottom ? root.notesCross + root.diameter - height : root.notesCross)
             diameter: root.diameter
             digitSize: clock.faceDigit
             periodSize: clock.periodSize
@@ -375,7 +375,7 @@ PanelWindow {
             yielding: !root.docked && notes.showing
             // Fades out beneath the notification panel growing over its spot, not on top of it.
             z: yielding ? -1 : 0
-            slot: weatherSlot
+            anchorSlot: weatherSlot
             bodySlot: clock.accessorySlot
             // Along a side bar the pill opens upward from above the clock, so the space above it is the limit.
             maxPanelHeight: root.vertical ? root.weatherAlong + body - Theme.floatMargin : Infinity
@@ -444,7 +444,7 @@ PanelWindow {
             leadingPad: root.leadEndPad
             leadReveal: root.leadP
             leadFuse: root.leadP
-            externalHover: root.docked && (controls.circleHovered || notes.circleHovered || weather.hovered)
+            externalHover: root.docked && (controls.anchorHovered || notes.anchorHovered || weather.anchorHovered)
             // The control center, notifications, and weather share the calendar's place; a swap blends their sizes.
             readonly property real controlsWeight: controls.openP
             readonly property real notesWeight: notes.openP
@@ -464,8 +464,8 @@ PanelWindow {
 
         ControlCenter {
             id: controls
-            x: circleRight ? root.circleX + root.diameter - width : root.circleX
-            y: circleBottom ? root.circleY + root.diameter - height : root.circleY
+            x: anchorRight ? root.circleX + root.diameter - width : root.circleX
+            y: anchorBottom ? root.circleY + root.diameter - height : root.circleY
             diameter: root.diameter
             edge: root.placement
             attach: root.join
@@ -476,7 +476,7 @@ PanelWindow {
             opacity: root.coverFade
             enabled: !root.covered
             docked: root.docked
-            statusSlot: clock.trailSlot
+            anchorSlot: clock.trailSlot
             bodySlot: clock.accessorySlot
         }
 

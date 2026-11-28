@@ -34,25 +34,25 @@ Item {
     readonly property real openP: Math.max(0, openProgress)
     readonly property real hoverP: Math.max(0, hoverProgress)
     readonly property real zoom: 1 + hoverP * (1 - Math.min(1, openP)) * (Theme.hoverZoom - 1)
-    readonly property bool pointerDown: circleHit.pressed
+    readonly property bool pointerDown: anchorHit.pressed
     property alias housingItem: housing
     readonly property alias badge: badge
-    readonly property bool circleHovered: circleHit.containsMouse
+    readonly property bool anchorHovered: anchorHit.containsMouse
 
     // Docked into the notch, the circle and body live inside the clock's housing instead of this one.
     property bool docked: false
-    property Item badgeSlot: null
+    property Item anchorSlot: null
     property Item bodySlot: null
-    readonly property bool lent: docked && !!badgeSlot && !!bodySlot
-    readonly property bool closeActionInBadge: lent && opened
+    readonly property bool lent: docked && !!anchorSlot && !!bodySlot
+    readonly property bool closeInAnchor: lent && opened
 
     readonly property bool alongY: edge === "left" || edge === "right"
     // The circle sits before the clock: to its left along a top/bottom bar, above it along a side bar.
-    readonly property bool circleRight: alongY ? edge === "right" : true
-    readonly property bool circleBottom: alongY ? true : edge === "bottom"
+    readonly property bool anchorRight: alongY ? edge === "right" : true
+    readonly property bool anchorBottom: alongY ? true : edge === "bottom"
     // Lent to the notch, the panel opens in the calendar's place and lays out like the control center.
-    readonly property bool headerBottom: lent ? edge === "bottom" : circleBottom
-    readonly property bool mirrored: !lent && circleRight
+    readonly property bool headerBottom: lent ? edge === "bottom" : anchorBottom
+    readonly property bool mirrored: !lent && anchorRight
 
     // Media and count sit inset in the circle; the notch's leading pad is measured to them.
     readonly property real inset: Theme.px(4)
@@ -125,7 +125,7 @@ Item {
         opened = false
         peeking = false
         openEase.aim(0)
-        aimHover(circleHit.containsMouse)
+        aimHover(anchorHit.containsMouse)
     }
 
     function peek() {
@@ -144,7 +144,7 @@ Item {
         peeking = false
         if (!opened) {
             openEase.aim(0)
-            aimHover(circleHit.containsMouse)
+            aimHover(anchorHit.containsMouse)
         }
     }
 
@@ -237,7 +237,7 @@ Item {
     Timer {
         id: peekTimer
         interval: root.peekDwell
-        onTriggered: peekHover.hovered || circleHit.containsMouse ? restart() : root.endPeek()
+        onTriggered: peekHover.hovered || anchorHit.containsMouse ? restart() : root.endPeek()
     }
 
     Rectangle {
@@ -245,12 +245,12 @@ Item {
         visible: !root.lent && root.presenceP > 0.001
         width: root.housingWidth
         height: root.housingHeight
-        x: root.circleRight ? root.width - width : 0
-        y: root.circleBottom ? root.height - height : 0
+        x: root.anchorRight ? root.width - width : 0
+        y: root.anchorBottom ? root.height - height : 0
         scale: root.zoom
-        transformOrigin: root.circleRight
-            ? (root.circleBottom ? Item.BottomRight : Item.TopRight)
-            : (root.circleBottom ? Item.BottomLeft : Item.TopLeft)
+        transformOrigin: root.anchorRight
+            ? (root.anchorBottom ? Item.BottomRight : Item.TopRight)
+            : (root.anchorBottom ? Item.BottomLeft : Item.TopLeft)
         color: Theme.surface
         clip: true
         topLeftRadius: root.corner(root.edge === "top" || root.edge === "left", false)
@@ -263,9 +263,9 @@ Item {
             parent: root.lent ? root.bodySlot : housing
             width: root.panelWidth
             height: root.panelHeight
-            x: root.lent ? (parent.width - width) / 2 : root.circleRight ? housing.width - width : 0
+            x: root.lent ? (parent.width - width) / 2 : root.anchorRight ? housing.width - width : 0
             y: root.lent ? (root.headerBottom ? parent.height - height : 0)
-                : root.circleBottom ? housing.height - height : 0
+                : root.anchorBottom ? housing.height - height : 0
             opacity: Math.min(1, root.openP)
             visible: root.openP > 0.001
             enabled: root.showing
@@ -296,7 +296,7 @@ Item {
                     bare: true
                     width: root.peekWidth
                     x: root.peekInset
-                    y: root.lent || !root.circleBottom ? root.peekInset : body.height - root.peekInset - height
+                    y: root.lent || !root.anchorBottom ? root.peekInset : body.height - root.peekInset - height
                 }
             }
 
@@ -314,7 +314,7 @@ Item {
                     anchors.right: root.mirrored ? parent.right : undefined
                     anchors.left: root.mirrored ? undefined : parent.left
                     anchors.rightMargin: root.mirrored ? root.diameter - Theme.panelHeaderInset : 0
-                    anchors.leftMargin: root.mirrored || root.closeActionInBadge ? 0 : root.diameter - Theme.panelHeaderInset
+                    anchors.leftMargin: root.mirrored || root.closeInAnchor ? 0 : root.diameter - Theme.panelHeaderInset
                     spacing: Theme.tileGap
 
                     PanelTitle {
@@ -336,11 +336,11 @@ Item {
                     id: closeButton
                     opened: root.openP
                     motion: root.motion
-                    visible: !root.closeActionInBadge
+                    visible: !root.closeInAnchor
                     label: I18n.tr("Close notifications")
                     // Centered on the badge it replaces, whichever end of the panel that is.
-                    readonly property real badgeCenter: root.diameter / 2 - (root.pad + Theme.panelHeaderInset)
-                    triggerCenter: root.mirrored ? parent.width - badgeCenter : badgeCenter
+                    readonly property real anchorCenter: root.diameter / 2 - (root.pad + Theme.panelHeaderInset)
+                    triggerCenter: root.mirrored ? parent.width - anchorCenter : anchorCenter
                     onActivated: root.close()
                 }
 
@@ -421,11 +421,11 @@ Item {
 
         Item {
             id: badge
-            parent: root.lent ? root.badgeSlot : housing
+            parent: root.lent ? root.anchorSlot : housing
             width: root.diameter
             height: root.diameter
-            x: root.lent ? (parent.width - width) / 2 : root.circleRight ? housing.width - width : 0
-            y: root.lent ? (parent.height - height) / 2 : root.circleBottom ? housing.height - height : 0
+            x: root.lent ? (parent.width - width) / 2 : root.anchorRight ? housing.width - width : 0
+            y: root.lent ? (parent.height - height) / 2 : root.anchorBottom ? housing.height - height : 0
             opacity: root.lent ? Math.min(1, root.presenceP) : 1 - Math.min(1, root.openP)
 
             readonly property real face: root.diameter - root.inset * 2
@@ -445,7 +445,7 @@ Item {
 
                 Item {
                     anchors.fill: parent
-                    opacity: root.closeActionInBadge ? 0 : root.showMedia ? 1 : 0
+                    opacity: root.closeInAnchor ? 0 : root.showMedia ? 1 : 0
                     visible: opacity > 0.01
                     Behavior on opacity { Settle { motion: root.motion; factor: 0.72 } }
 
@@ -471,14 +471,14 @@ Item {
                     anchors.centerIn: parent
                     width: Theme.px(14)
                     height: Theme.px(14)
-                    opacity: root.closeActionInBadge ? 0 : root.showMedia ? 0 : 1
+                    opacity: root.closeInAnchor ? 0 : root.showMedia ? 0 : 1
                     visible: opacity > 0.01
                     Behavior on opacity { Settle { motion: root.motion; factor: 0.72 } }
                     icon: ClockConfig.doNotDisturb ? "moon" : "bell"
                 }
                 CloseMark {
                     anchors.centerIn: parent
-                    shown: root.closeActionInBadge
+                    shown: root.closeInAnchor
                     motion: root.motion
                 }
             }
@@ -491,7 +491,7 @@ Item {
                 height: Theme.px(13)
                 radius: height / 2
                 color: Theme.today
-                opacity: root.closeActionInBadge || ClockConfig.doNotDisturb ? 0 : 1
+                opacity: root.closeInAnchor || ClockConfig.doNotDisturb ? 0 : 1
                 visible: opacity > 0.01
                 Behavior on opacity { Settle { motion: root.motion; factor: 0.72 } }
 
@@ -508,7 +508,7 @@ Item {
             }
 
             MouseArea {
-                id: circleHit
+                id: anchorHit
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
