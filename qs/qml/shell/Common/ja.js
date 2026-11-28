@@ -6,6 +6,9 @@ var strings = {
     // Shared
     "Settings": "設定",
     "Back": "戻る",
+    "Submit": "送信",
+    "Less": "減らす",
+    "More": "増やす",
     "On": "オン",
     "Off": "オフ",
     "Auto": "自動",
@@ -154,7 +157,7 @@ var strings = {
     "Clear all": "すべて消去",
     "Show more": "さらに表示",
     "Show less": "表示を減らす",
-    "Dismiss": "閉じる",
+    "Dismiss": "消去",
 
     // Launcher
     "Search": "検索",

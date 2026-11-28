@@ -184,32 +184,17 @@ Item {
             Repeater {
                 model: row.namedActions
 
-                // A hover box.
-                Rectangle {
+                HoverButton {
                     id: action
                     required property var modelData
-                    width: label.implicitWidth + Theme.px(20)
+                    width: caption.implicitWidth + Theme.px(20)
                     height: Theme.px(24)
-                    radius: Theme.radiusInput
-                    color: actionHit.pressed ? Theme.press : actionHit.containsMouse ? Theme.lift : Theme.clear
-                    border.width: activeFocus ? Theme.line : 0
-                    border.color: Theme.today
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.Button
-                    Accessible.name: modelData.text
-                    Keys.onReturnPressed: modelData.invoke()
-                    Keys.onEnterPressed: modelData.invoke()
-                    Keys.onSpacePressed: modelData.invoke()
-
-                    Behavior on color {
-                        Settle {
-                            motion: row.motion
-                            factor: Theme.hoverFade
-                        }
-                    }
+                    motion: row.motion
+                    label: modelData.text
+                    onActivated: modelData.invoke()
 
                     Text {
-                        id: label
+                        id: caption
                         anchors.centerIn: parent
                         text: action.modelData.text
                         color: Theme.textPrimary
@@ -217,60 +202,30 @@ Item {
                         font.pixelSize: Theme.textLabel
                         font.weight: Font.Normal
                     }
-
-                    MouseArea {
-                        id: actionHit
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: action.modelData.invoke()
-                    }
                 }
             }
         }
     }
 
-    Rectangle {
+    // Not an X: that closes a panel you opened. This clears the notification, wherever it is shown.
+    HoverButton {
         id: close
-        readonly property bool hovered: closeHit.containsMouse
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: Theme.tileGap
         width: Theme.px(22)
         height: Theme.px(22)
-        radius: width / 2
-        color: closeHit.pressed ? Theme.press : hovered ? Theme.lift : Theme.clear
-        border.width: activeFocus ? Theme.line : 0
-        border.color: Theme.today
+        motion: row.motion
+        round: true
         opacity: row.hovered || activeFocus || row.activeFocus ? 1 : 0.55
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: I18n.tr("Dismiss")
-        Keys.onReturnPressed: NotificationService.dismiss(row.notificationId)
-        Keys.onEnterPressed: NotificationService.dismiss(row.notificationId)
-        Keys.onSpacePressed: NotificationService.dismiss(row.notificationId)
+        label: I18n.tr("Dismiss")
+        onActivated: NotificationService.dismiss(row.notificationId)
 
-        Behavior on color {
-            Settle {
-                motion: row.motion
-                factor: Theme.hoverFade
-            }
-        }
-
-        // Not the X: that closes a panel you opened. This clears the notification, wherever it is shown.
         StatusGlyph {
             anchors.centerIn: parent
             width: Theme.px(12)
             height: Theme.px(12)
             icon: "check"
-        }
-
-        MouseArea {
-            id: closeHit
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: NotificationService.dismiss(row.notificationId)
         }
     }
 }

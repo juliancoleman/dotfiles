@@ -344,33 +344,16 @@ Item {
                     onActivated: root.close()
                 }
 
-                Item {
+                HoverButton {
                     id: clear
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.mirrored ? -Theme.panelHeaderInset : parent.width - width + Theme.panelHeaderInset
                     width: clearLabel.implicitWidth + Theme.px(16)
                     height: Theme.px(26)
-                    activeFocusOnTab: root.opened
-                    Accessible.role: Accessible.Button
-                    Accessible.name: I18n.tr("Clear all")
-                    Keys.onReturnPressed: NotificationService.clearAll()
-                    Keys.onEnterPressed: NotificationService.clearAll()
-                    Keys.onSpacePressed: NotificationService.clearAll()
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Theme.radiusInput
-                        color: clearHit.pressed ? Theme.press : clearHit.containsMouse ? Theme.lift : Theme.clear
-                        border.width: clear.activeFocus ? Theme.line : 0
-                        border.color: Theme.today
-
-                        Behavior on color {
-                            Settle {
-                                motion: root.motion
-                                factor: Theme.hoverFade
-                            }
-                        }
-                    }
+                    motion: root.motion
+                    focusable: root.opened
+                    label: I18n.tr("Clear all")
+                    onActivated: NotificationService.clearAll()
 
                     Text {
                         id: clearLabel
@@ -380,14 +363,6 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.textLabel
                         font.weight: Font.Medium
-                    }
-
-                    MouseArea {
-                        id: clearHit
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: NotificationService.clearAll()
                     }
                 }
             }

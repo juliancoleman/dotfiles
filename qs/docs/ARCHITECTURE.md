@@ -158,10 +158,19 @@ over chrome, 44px targets, every state visible (hover, press, focus, on).
   from `line`/`lineStrong` (a 0.38 pen's line and a fader's track); sizes via `Theme.px`.
 - **Shared parts.** `Common/SectionHeader`, `Common/Rule`, `Common/Field`, `Common/Note` (what an empty
   list says), `Common/PanelTitle` (the name in a panel's header row), `Status/Knob`, `Control/Tile`/
-  `ToggleTile`/`SliderTile`/`ListRow`, `Settings/Options`/`Stepper`/`Toggle`, `Clock/BackButton`/
-  `SettingsButton`/`MonthArrow`/`PanelCloseButton` (a panel's close action, standing where its trigger
-  was). The three panels share one header: `diameter` tall, `panelHeaderInset` inside the gutter,
-  `panelHeaderGap` above the content, and one content width (`Theme.px(298)`).
+  `ToggleTile`/`SliderTile`/`ListRow`, `Settings/Options`/`Stepper`/`Toggle`. The three panels share one
+  header: `diameter` tall, `panelHeaderInset` inside the gutter, `panelHeaderGap` above the content, and
+  one content width (`Theme.px(298)`).
+- **One button.** `Common/HoverButton` is every button that is not a tile or a row: its content on a box
+  that lifts under the pointer, deepens when pressed and outlines on focus; Return, Enter and Space press
+  it. `on` fills it like a lit knob, `outlined` rings it like an unlit one, `round` makes it a disc.
+  `Clock/BackButton`, `SettingsButton`, `MonthArrow` and `PanelCloseButton` are that button with their
+  content; so are a row's actions, a notification's actions and its clear mark, "Clear all", the
+  launcher's view switches, a stepper's ends, a found place, and the prompt's submit.
+- **One vocabulary for a panel.** The thing in the bar that a panel grows out of is its *anchor*:
+  `anchorSlot` (where it rides when lent to the notch), `anchorRight`/`anchorBottom` (which corner of
+  the open panel it holds), `anchorHovered`, `anchorHit`, `closeInAnchor` (lent and open: the anchor
+  itself shows the X).
 - **A panel's contents do not rearrange.** The control center's header reads the same on every edge and
   in both housings: where you are at the left (battery, or Back and the page's name), the actions at the
   right in one order (Do Not Disturb, Power, Settings). Only the close action follows the anchor, on

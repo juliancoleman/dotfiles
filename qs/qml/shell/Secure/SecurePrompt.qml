@@ -260,23 +260,23 @@ Item {
                     }
                 }
 
-                Rectangle {
+                // Ready reads like an on knob: an ink disc; otherwise the off knob's outline. Enter in the
+                // field submits, so this takes no focus.
+                HoverButton {
                     id: go
                     anchors.right: parent.right
-                    anchors.rightMargin: 0
                     anchors.verticalCenter: parent.verticalCenter
                     width: Theme.px(26)
                     height: Theme.px(26)
-                    radius: width / 2
-                    // Ready reads like an on knob: an ink disc; otherwise the off knob's outline.
-                    color: root.ready ? Theme.today : goHit.pressed ? Theme.press : Theme.clear
-
-                    Behavior on color {
-                        Settle { motion: root.motion; factor: Theme.hoverFade }
-                    }
-                    border.width: root.ready ? 0 : Theme.line
-                    border.color: Theme.stroke
+                    motion: root.motion
+                    round: true
+                    on: root.ready
+                    outlined: true
+                    enabled: root.ready
+                    focusable: false
+                    label: I18n.tr("Submit")
                     opacity: SecureInput.busy ? 0.45 + 0.55 * pulse.value : 1
+                    onActivated: root.submit()
 
                     StatusGlyph {
                         anchors.centerIn: parent
@@ -284,14 +284,6 @@ Item {
                         height: Theme.px(14)
                         icon: "chevron-right"
                         ink: root.ready ? Theme.todayInk : Theme.textSecondary
-                    }
-
-                    MouseArea {
-                        id: goHit
-                        anchors.fill: parent
-                        enabled: root.ready
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.submit()
                     }
                 }
             }

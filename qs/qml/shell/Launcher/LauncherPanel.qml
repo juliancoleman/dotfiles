@@ -432,19 +432,16 @@ Item {
                                 { view: "small", icon: "view-small", name: I18n.tr("Small icons") }
                             ]
 
-                            Rectangle {
+                            // Tab switches the view from the keyboard, so these take no focus.
+                            HoverButton {
                                 required property var modelData
                                 readonly property bool chosen: root.view === modelData.view
                                 width: Theme.px(26)
                                 height: Theme.px(24)
-                                radius: Theme.radiusInput
-                                color: toggleHit.pressed ? Theme.press : toggleHit.containsMouse ? Theme.lift : Theme.clear
-
-                                Behavior on color {
-                                    Settle { motion: root.motion; factor: Theme.hoverFade }
-                                }
-                                Accessible.role: Accessible.Button
-                                Accessible.name: modelData.name
+                                motion: root.motion
+                                focusable: false
+                                label: modelData.name
+                                onActivated: root.setView(modelData.view)
 
                                 StatusGlyph {
                                     anchors.centerIn: parent
@@ -462,14 +459,6 @@ Item {
                                     width: Theme.px(14)
                                     height: 2
                                     color: Theme.today
-                                }
-
-                                MouseArea {
-                                    id: toggleHit
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.setView(modelData.view)
                                 }
                             }
                         }

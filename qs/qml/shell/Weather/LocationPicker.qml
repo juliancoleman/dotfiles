@@ -126,17 +126,14 @@ Column {
             id: rows
             model: root.exact ? root.results : []
 
-            Rectangle {
+            HoverButton {
                 id: row
                 required property var modelData
                 width: resultColumn.width
                 height: Theme.px(32)
-                radius: Theme.radiusInput
-                color: rowHit.pressed ? Theme.press : rowHit.containsMouse ? Theme.lift : Theme.clear
-
-                Behavior on color {
-                    Settle { motion: root.motion; factor: Theme.hoverFade }
-                }
+                motion: root.motion
+                label: root.describe(row.modelData)
+                onActivated: root.choose(row.modelData)
 
                 Text {
                     anchors.left: parent.left
@@ -149,16 +146,6 @@ Column {
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textBody
                     elide: Text.ElideRight
-                }
-
-                MouseArea {
-                    id: rowHit
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    Accessible.role: Accessible.Button
-                    Accessible.name: root.describe(row.modelData)
-                    onClicked: root.choose(row.modelData)
                 }
             }
         }

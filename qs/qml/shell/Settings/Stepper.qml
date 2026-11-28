@@ -85,37 +85,25 @@ Item {
                 { label: "+", direction: 1, side: "right" }
             ]
 
-            Rectangle {
+            // The field itself takes the keyboard, so these take no focus.
+            HoverButton {
+                id: nudge
                 required property var modelData
                 width: Theme.px(36)
                 height: parent.height - 2 * field.inset
-                radius: Theme.radiusInput
                 x: modelData.side === "left" ? field.inset : parent.width - width - field.inset
                 y: field.inset
-                color: pressed.pressed ? Theme.press
-                     : pressed.containsMouse ? Theme.lift : Theme.clear
-
-                Behavior on color {
-                    Settle {
-                        motion: field.motion
-                        factor: Theme.hoverFade
-                    }
-                }
+                motion: field.motion
+                focusable: false
+                label: modelData.direction < 0 ? I18n.tr("Less") : I18n.tr("More")
+                onActivated: field.nudge(modelData.direction)
 
                 Text {
                     anchors.centerIn: parent
-                    text: parent.modelData.label
+                    text: nudge.modelData.label
                     color: Theme.textPrimary
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textTitle
-                }
-
-                MouseArea {
-                    id: pressed
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: field.nudge(parent.modelData.direction)
                 }
             }
         }

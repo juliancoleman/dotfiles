@@ -141,30 +141,21 @@ Rectangle {
         Repeater {
             model: row.actions
 
-            Rectangle {
+            HoverButton {
                 id: actionButton
                 required property var modelData
                 width: Theme.px(26)
                 height: Theme.px(26)
-                radius: Theme.radiusInput
-                color: actionHit.pressed ? Theme.press : actionHit.containsMouse ? Theme.lift : Theme.clear
-                Accessible.role: Accessible.Button
-                Accessible.name: modelData.label
+                motion: row.motion
+                label: modelData.label
+                onActivated: row.actionTriggered(actionButton.modelData.id)
 
                 StatusGlyph {
                     anchors.centerIn: parent
                     width: Theme.px(12)
                     height: Theme.px(12)
                     icon: actionButton.modelData.icon
-                    ink: actionHit.containsMouse ? Theme.textPrimary : Theme.textSecondary
-                }
-
-                MouseArea {
-                    id: actionHit
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: row.actionTriggered(actionButton.modelData.id)
+                    ink: actionButton.hovered || actionButton.activeFocus ? Theme.textPrimary : Theme.textSecondary
                 }
             }
         }
