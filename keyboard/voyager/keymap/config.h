@@ -1,6 +1,4 @@
 #define CHORDAL_HOLD
-// Only the thumb's repeat-or-Shift key uses it (keymap.c); the home row keeps its timing.
-#define HOLD_ON_OTHER_KEY_PRESS_PER_KEY
 #undef RGB_MATRIX_TIMEOUT
 #define RGB_MATRIX_TIMEOUT 60000
 

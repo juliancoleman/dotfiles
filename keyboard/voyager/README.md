@@ -13,16 +13,15 @@ Esc/Sys   1     2     3     4     5          6     7     8     9     0     -
 Tab       A     R     S     T     G          M     N     E     I     O     [
           Alt   Super Ctrl  Shift                  Shift Ctrl  Super Alt
 '         Z     X     C     D     V          K     H     ,     .     /     ]
-                      Repeat/Shift  Enter    Backspace  Space
+                            Repeat  Enter    Backspace  Space
 ```
 
 - **Home row**, pinky to index: Alt, Super, Ctrl, Shift, mirrored on the right hand. That is the usual
   order (Super, Alt, Ctrl, Shift) with the first two swapped, so that Super is under the ring finger while
   the pinky holds Esc for the arrows. A hold together with a key of the *same* hand counts as a tap
   (chordal hold), so rolling over the home row types letters.
-- **Left thumb**: tapped, it repeats the last key (`ll`, `ee`, an arrow, a shortcut). Held, it is Shift,
-  and behaves like a plain Shift key: whatever is pressed while it is down is shifted, with either hand.
-  So a repeat has to be a tap of its own, let go before the next key.
+- **Left thumb**: repeats the last key (`ll`, `ee`, an arrow, a shortcut with its modifiers). Held, it
+  holds that key down. Shift is on the home row only (T and N).
 - **Esc**: tapped is Esc, held is the system layer.
 - **`/`**: one tap `/`, two taps `\`.
 

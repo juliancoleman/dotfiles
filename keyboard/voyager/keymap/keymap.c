@@ -17,13 +17,6 @@ enum tap_dance_codes {
 #define HR_I RGUI_T(KC_I)
 #define HR_O RALT_T(KC_O)
 
-// Left thumb: tapped it repeats the last key, held it is Shift. The F24 is never sent; it only gives
-// the mod-tap something to carry, and process_record_user turns the tap into the repeat.
-// As Shift it behaves like the plain Shift key it replaces: any key pressed while it is down is
-// shifted at once, whichever is released first, and with either hand (see the two functions below).
-// So a repeat is a tap of its own: let go of it before the next key.
-#define REP_SFT LSFT_T(KC_F24)
-
 // The system layer's keys with no standard key of their own. The session binds them
 // (nixos/niri/config.kdl): F19 toggles Do Not Disturb, F20 is XF86AudioMicMute to the desktop, and the
 // Print key alone or with a modifier takes the screenshots.
@@ -40,7 +33,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     KC_GRV,        KC_Q, KC_W, KC_F, KC_P, KC_B,                KC_J, KC_L, KC_U,    KC_Y,   KC_SCLN,     KC_EQL,
     KC_TAB,        HR_A, HR_R, HR_S, HR_T, KC_G,                KC_M, HR_N, HR_E,    HR_I,   HR_O,        KC_LBRC,
     KC_QUOT,       KC_Z, KC_X, KC_C, KC_D, KC_V,                KC_K, KC_H, KC_COMM, KC_DOT, TD(DANCE_0), KC_RBRC,
-                                     REP_SFT, KC_ENT,           KC_BSPC, KC_SPC
+                                     QK_REP,  KC_ENT,           KC_BSPC, KC_SPC
   ),
   // Held with Esc. The right hand does the work, since the left is holding the layer; the left hand's
   // own keys are the ones a free finger reaches from there. Screenshots sit where macOS has them: 3 the
@@ -62,33 +55,11 @@ void keyboard_post_init_user(void) {
   rgb_matrix_mode_noeeprom(RGB_MATRIX_TYPING_HEATMAP);
 }
 
-bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-  switch (keycode) {
-    case REP_SFT:
-      if (record->tap.count) { // tapped: repeat the last key, on the press and on the release
-        repeat_key_invoke(&record->event);
-        return false;
-      }
-      break; // held: Shift, which the mod-tap does by itself
-  }
-  return true;
-}
-
-// The repeat key repeats what came before it, never itself.
-bool remember_last_key_user(uint16_t keycode, keyrecord_t *record, uint8_t *remembered_mods) {
-  return keycode != REP_SFT;
-}
-
-// The thumb turns into Shift the moment another key goes down, instead of waiting out the tapping term.
-bool get_hold_on_other_key_press(uint16_t keycode, keyrecord_t *record) {
-  return keycode == REP_SFT;
-}
-
 // Chordal hold treats a hold with a key of the same hand as a tap, which is right for the home row and
-// wrong for the thumb's Shift and for the layer key: both are meant to work with either hand.
+// wrong for the layer key: Esc is held by the left pinky while either hand presses the layer's keys.
 bool get_chordal_hold(uint16_t tap_hold_keycode, keyrecord_t *tap_hold_record,
                       uint16_t other_keycode, keyrecord_t *other_record) {
-  if (tap_hold_keycode == REP_SFT || tap_hold_keycode == LT(1, KC_ESC)) {
+  if (tap_hold_keycode == LT(1, KC_ESC)) {
     return true;
   }
   return get_chordal_hold_default(tap_hold_record, other_record);
