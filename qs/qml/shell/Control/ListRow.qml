@@ -27,7 +27,7 @@ Rectangle {
     signal actionTriggered(string id)
     property string motion: "spring"
 
-    implicitHeight: Theme.px(40)
+    implicitHeight: Theme.listRowHeight
     radius: Theme.radiusInput
     // Fade the layer's alpha only; animating from "transparent" (black) passes through gray.
     color: hit.pressed ? Theme.press : hit.containsMouse || activeFocus ? Theme.lift : Theme.clear
@@ -144,8 +144,8 @@ Rectangle {
             HoverButton {
                 id: actionButton
                 required property var modelData
-                width: Theme.px(26)
-                height: Theme.px(26)
+                width: Theme.buttonSize
+                height: Theme.buttonSize
                 motion: row.motion
                 label: modelData.label
                 onActivated: row.actionTriggered(actionButton.modelData.id)

@@ -16,7 +16,7 @@ Item {
     readonly property real trackHeight: Theme.px(20)
     readonly property real thumbInset: Theme.px(3)
 
-    implicitHeight: Theme.px(40)
+    implicitHeight: Theme.listRowHeight
     activeFocusOnTab: visible
     Accessible.role: Accessible.CheckBox
     Accessible.name: title

@@ -66,7 +66,7 @@ Item {
         id: line
         anchors.bottom: parent.bottom
         width: parent.width
-        height: Theme.px(36)
+        height: Theme.listRowHeight
 
         // One hairline between cells; the cells share what is left.
         readonly property real cell: choices.length > 0 ? (width - (choices.length - 1) * Theme.line) / choices.length : 0

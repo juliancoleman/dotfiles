@@ -174,6 +174,10 @@ QtObject {
     readonly property int knobInset: px(7)
     readonly property int knobGap: px(9)
     readonly property int rowHeight: px(44)
+    // A row in a list, a switch, a row of options: everything pressed that is not a tile.
+    readonly property int listRowHeight: px(40)
+    // Every small button: a header's, a row's, a card's.
+    readonly property int buttonSize: px(26)
     readonly property int tileGap: px(6)
 
     // ── Lines ─────────────────────────────────────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ HoverButton {
     property string title: ""
 
     width: row.width + Theme.px(12)
-    height: Theme.px(28)
+    height: Theme.buttonSize
     label: I18n.tr("Back")
 
     Row {

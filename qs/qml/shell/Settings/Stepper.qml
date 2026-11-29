@@ -48,7 +48,7 @@ Item {
     Item {
         anchors.bottom: parent.bottom
         width: parent.width
-        height: Theme.px(36)
+        height: Theme.listRowHeight
 
         Field {
             anchors.fill: parent

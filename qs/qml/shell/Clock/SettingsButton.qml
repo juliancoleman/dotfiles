@@ -15,7 +15,7 @@ HoverButton {
     round: on
     // Reaches into the gap between neighboring header buttons, so the target outgrows the glyph.
     reach: 3
-    implicitWidth: Theme.px(24)
+    implicitWidth: Theme.buttonSize
     implicitHeight: implicitWidth
     opacity: Math.max(opened, activeFocus ? 1 : 0)
     focusable: opened > 0.85

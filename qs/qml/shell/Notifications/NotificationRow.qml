@@ -188,7 +188,7 @@ Item {
                     id: action
                     required property var modelData
                     width: caption.implicitWidth + Theme.px(20)
-                    height: Theme.px(24)
+                    height: Theme.buttonSize
                     motion: row.motion
                     label: modelData.text
                     onActivated: modelData.invoke()
@@ -213,8 +213,8 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: Theme.tileGap
-        width: Theme.px(22)
-        height: Theme.px(22)
+        width: Theme.buttonSize
+        height: Theme.buttonSize
         motion: row.motion
         round: true
         opacity: row.hovered || activeFocus || row.activeFocus ? 1 : 0.55

@@ -130,7 +130,7 @@ Column {
                 id: row
                 required property var modelData
                 width: resultColumn.width
-                height: Theme.px(32)
+                height: Theme.listRowHeight
                 motion: root.motion
                 label: root.describe(row.modelData)
                 onActivated: root.choose(row.modelData)

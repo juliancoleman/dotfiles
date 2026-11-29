@@ -10,7 +10,7 @@ HoverButton {
     property int delta: -1
     property real opened: 0
 
-    width: Theme.px(28) * opened
+    width: Theme.buttonSize * opened
     height: clock.headerH
     inset: 1
     opacity: Math.max(opened, activeFocus ? 1 : 0)

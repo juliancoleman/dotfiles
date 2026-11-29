@@ -436,8 +436,8 @@ Item {
                             HoverButton {
                                 required property var modelData
                                 readonly property bool chosen: root.view === modelData.view
-                                width: Theme.px(26)
-                                height: Theme.px(24)
+                                width: Theme.buttonSize
+                                height: Theme.buttonSize
                                 motion: root.motion
                                 focusable: false
                                 label: modelData.name
@@ -477,7 +477,7 @@ Item {
                     clip: true
                     model: root.results
                     cellWidth: Math.floor(width / columns)
-                    cellHeight: root.listView ? Theme.px(40) : root.view === "small" ? Theme.px(70) : Theme.px(88)
+                    cellHeight: root.listView ? Theme.listRowHeight : root.view === "small" ? Theme.px(70) : Theme.px(88)
                     boundsBehavior: Flickable.StopAtBounds
                     flickDeceleration: 1800
                     maximumFlickVelocity: 5000

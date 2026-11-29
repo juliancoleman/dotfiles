@@ -266,8 +266,8 @@ Item {
                     id: go
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.px(26)
-                    height: Theme.px(26)
+                    width: Theme.buttonSize
+                    height: Theme.buttonSize
                     motion: root.motion
                     round: true
                     on: root.ready

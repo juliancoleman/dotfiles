@@ -224,7 +224,7 @@ PanelHousing {
             anchors.verticalCenter: parent.verticalCenter
             x: root.mirrored ? -Theme.panelHeaderInset : parent.width - width + Theme.panelHeaderInset
             width: clearLabel.implicitWidth + Theme.px(16)
-            height: Theme.px(26)
+            height: Theme.buttonSize
             motion: root.motion
             focusable: root.opened
             label: I18n.tr("Clear all")
