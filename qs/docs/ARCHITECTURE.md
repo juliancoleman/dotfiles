@@ -167,10 +167,16 @@ over chrome, 44px targets, every state visible (hover, press, focus, on).
   `Clock/BackButton`, `SettingsButton`, `MonthArrow` and `PanelCloseButton` are that button with their
   content; so are a row's actions, a notification's actions and its clear mark, "Clear all", the
   launcher's view switches, a stepper's ends, a found place, and the prompt's submit.
-- **One vocabulary for a panel.** The thing in the bar that a panel grows out of is its *anchor*:
-  `anchorSlot` (where it rides when lent to the notch), `anchorRight`/`anchorBottom` (which corner of
-  the open panel it holds), `anchorHovered`, `anchorHit`, `closeInAnchor` (lent and open: the anchor
-  itself shows the X).
+- **One housing.** `Common/PanelHousing` is what the control center, the notifications and the weather
+  are built on: an *anchor* resting in the bar that grows into a panel and folds back. A panel supplies
+  what the anchor shows (`anchor:`), the panel itself (its children), their sizes (`anchorWidth`,
+  `panelWidth`, `panelHeight`) and whether it sits `beforeClock`. The housing owns `opened`,
+  `openProgress`, `hoverProgress`, `presence`, `open()`/`close()`/`toggle()`, the corner radii and their
+  squaring while fusing (`attach`), the hover growth, and lending to the notch: `docked` with
+  `anchorSlot`/`bodySlot` puts the anchor and the panel in the clock's housing (`lent`), where the anchor
+  itself shows the X (`closeInAnchor`). `anchorRight`/`anchorBottom` say which corner of the open panel
+  the anchor holds. A panel hooks in with `onOpening`/`onClosing`/`onFolded`, `canOpen`, `hoverable`,
+  `present` and, for a second way of showing (the notification peek), `showing` and `aimOpen()`.
 - **A panel's contents do not rearrange.** The control center's header reads the same on every edge and
   in both housings: where you are at the left (battery, or Back and the page's name), the actions at the
   right in one order (Do Not Disturb, Power, Settings). Only the close action follows the anchor, on
