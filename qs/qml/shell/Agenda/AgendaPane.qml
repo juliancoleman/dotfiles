@@ -15,9 +15,11 @@ Item {
     readonly property real dayEnd: new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime()
     readonly property int lineGap: Theme.px(6)
     readonly property int columnGap: Theme.px(8)
-    // The widest time among the day's events, so their titles start on one line.
+    // Titles start on one line, the same from day to day: after the widest a time of day or "All day" gets,
+    // and further over only on a day that has something longer to say.
     readonly property real timeColumn: {
-        let widest = 0
+        let widest = Math.max(timeFace.advanceWidth(I18n.tr("All day")),
+                              timeFace.advanceWidth(I18n.timeOfDay(22, 0, ClockConfig.use24Hour, true)))
         for (const event of events)
             widest = Math.max(widest, timeFace.advanceWidth(when(event)))
         return Math.ceil(widest)
@@ -41,6 +43,16 @@ Item {
         font.family: Theme.fontFamily
         font.pixelSize: Theme.textLabel
         font.features: ({ "tnum": 1 })
+    }
+
+    // A newly opened calendar and a newly picked day are read from the top.
+    onDayChanged: scroller.contentY = 0
+    Connections {
+        target: pane.clock
+        function onCalendarOpenChanged() {
+            if (pane.clock.calendarOpen)
+                scroller.contentY = 0
+        }
     }
 
     // A press on the page is not a press on the clock, which would close the calendar.
@@ -72,6 +84,7 @@ Item {
     }
 
     MomentumFlickable {
+        id: scroller
         y: pane.clock.headerH + 6
         width: parent.width
         height: parent.height - y

@@ -94,9 +94,11 @@ Singleton {
              "--expand-user", user + ":{{key:trim}}", "-X", "REPORT", "-H", "Depth: 1",
              "-H", "Content-Type: application/xml; charset=utf-8", "-d", body, calendarUrl],
             function (text) {
-                // curl -f prints nothing when the request failed; what is shown stays as it is.
+                // curl -f prints nothing when the request failed; what is shown stays as it is, and the
+                // next time the calendar opens it asks again.
                 if (text.indexOf("multistatus") < 0) {
                     root.asking = false
+                    root.askedAt = 0
                     return
                 }
                 root.settle(root.parse(text))
