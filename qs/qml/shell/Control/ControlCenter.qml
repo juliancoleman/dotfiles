@@ -257,10 +257,7 @@ PanelHousing {
                 label: I18n.tr("Do Not Disturb")
                 toggle: true
                 on: ClockConfig.doNotDisturb
-                onActivated: {
-                    ClockConfig.doNotDisturb = !ClockConfig.doNotDisturb
-                    ClockConfig.save()
-                }
+                onActivated: ClockConfig.toggleDoNotDisturb()
             }
         }
 

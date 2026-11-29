@@ -81,5 +81,9 @@ ShellRoot {
         function keyboardBrightnessDown(): void {
             KeyboardBacklight.step(-1)
         }
+
+        function doNotDisturb(): void {
+            ClockConfig.toggleDoNotDisturb()
+        }
     }
 }

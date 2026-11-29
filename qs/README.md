@@ -105,7 +105,7 @@ logind `idle` locks.
 | --- | --- |
 | `launcher` | `toggle`, `open`, `close` |
 | `settings` | `toggle` |
-| `status` | `next`, `previous`, `playPause`, `brightnessUp`, `brightnessDown`, `keyboardBrightnessUp`, `keyboardBrightnessDown` |
+| `status` | `next`, `previous`, `playPause`, `brightnessUp`, `brightnessDown`, `keyboardBrightnessUp`, `keyboardBrightnessDown`, `doNotDisturb` (toggles it) |
 
 ```kdl
 spawn-at-startup "qs-shell"

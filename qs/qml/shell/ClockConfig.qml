@@ -180,6 +180,11 @@ Singleton {
         dualsense = nextPads
     }
 
+    function toggleDoNotDisturb() {
+        doNotDisturb = !doNotDisturb
+        save()
+    }
+
     function save() {
         if (!loaded)
             return

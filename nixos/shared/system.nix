@@ -263,6 +263,12 @@ in
     grim
     slurp
     wf-recorder
+    # A temporary swap file for the length of one command, for builds bigger than the machine's memory.
+    (writeShellApplication {
+      name = "with-swap";
+      runtimeInputs = [ coreutils util-linux gnugrep ];
+      text = builtins.readFile ../tools/with-swap.sh;
+    })
   ];
 
   # ── Hardware keys, wallets, keyboard ──

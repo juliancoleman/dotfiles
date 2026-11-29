@@ -158,6 +158,8 @@ binds {
     XF86AudioPause allow-when-locked=true { spawn "qs-shell" "ipc" "call" "status" "playPause"; }
     XF86AudioPlay  allow-when-locked=true { spawn "qs-shell" "ipc" "call" "status" "playPause"; }
     XF86AudioPrev  allow-when-locked=true { spawn "qs-shell" "ipc" "call" "status" "previous"; }
+    // F19 has no meaning of its own; the Voyager's system layer sends it for Do Not Disturb.
+    F19 { spawn "qs-shell" "ipc" "call" "status" "doNotDisturb"; }
 
     // Screenshot
     Print { spawn "niri-screenshot"; }
