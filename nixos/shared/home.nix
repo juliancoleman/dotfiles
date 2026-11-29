@@ -8,6 +8,12 @@ let
   server = "macbook-pro.local";
   homeCa = ../hosts/macbook/home-ca.crt;
   open = "${pkgs.xdg-utils}/bin/xdg-open";
+  # Scheduled agent runs written as notes in the vault; see automations.sh.
+  automations = pkgs.writeShellApplication {
+    name = "automations";
+    runtimeInputs = with pkgs; [ coreutils findutils gawk gnused systemd nettools ];
+    text = builtins.readFile ./automations.sh;
+  };
 in
 {
   home.username = "julian";
@@ -132,11 +138,49 @@ in
     brave
     catppuccin-cursors.latteLight
     lock
+    automations
     (script "open-usb")
     (script "screenshot")
     (script "screenshot-region")
     (script "record-toggle")
   ];
+
+  # ── Automations ────────────────────────────────────────────────
+  # One unattended agent run. It may look at everything the user can and write a report into the vault,
+  # and nothing else: no root (sudo is refused), every folder read-only but the vault's "Home setup",
+  # the agent's own state and caches.
+  systemd.user.services."automation@" = {
+    Unit.Description = "Automation: %I";
+    Service = {
+      Type = "oneshot";
+      ExecStart = ''${automations}/bin/automations exec "%I"'';
+      Environment = "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin";
+      TimeoutStartSec = "45min";
+      NoNewPrivileges = true;
+      ProtectSystem = "strict";
+      ProtectHome = "read-only";
+      PrivateTmp = true;
+      StateDirectory = "automations";
+      ReadWritePaths = [ "%h/.omp" "%h/.cache" ''-"%h/obsidian-vault/Home setup"'' ];
+    };
+  };
+  # Every quarter hour: start whichever automations are due on this machine, one after the other.
+  systemd.user.services.automations = {
+    Unit.Description = "Run the vault's automations that are due";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${automations}/bin/automations due";
+      TimeoutStartSec = "infinity";
+    };
+  };
+  systemd.user.timers.automations = {
+    Unit.Description = "Check the vault's automations";
+    Timer = {
+      OnCalendar = "*:0/15";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
   # ── Home services ──────────────────────────────────────────────
   # In the launcher by name, so no address or port has to be remembered.
   xdg.desktopEntries = {
