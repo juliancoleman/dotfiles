@@ -24,10 +24,15 @@ enum tap_dance_codes {
 // So a repeat is a tap of its own: let go of it before the next key.
 #define REP_SFT LSFT_T(KC_F24)
 
-// The system layer's two keys with no standard key of their own. The session binds them:
-// F19 toggles Do Not Disturb, F20 is XF86AudioMicMute to the desktop.
+// The system layer's keys with no standard key of their own. The session binds them
+// (nixos/niri/config.kdl): F19 toggles Do Not Disturb, F20 is XF86AudioMicMute to the desktop, and the
+// Print key alone or with a modifier takes the screenshots.
 #define SYS_DND KC_F19
 #define SYS_MIC KC_F20
+#define SHOT_SCREEN KC_PSCR
+#define SHOT_AREA S(KC_PSCR)
+#define SHOT_WINDOW C(KC_PSCR)
+#define SHOT_RECORD G(KC_PSCR)
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [0] = LAYOUT_voyager(
@@ -37,15 +42,25 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     KC_QUOT,       KC_Z, KC_X, KC_C, KC_D, KC_V,                KC_K, KC_H, KC_COMM, KC_DOT, TD(DANCE_0), KC_RBRC,
                                      REP_SFT, KC_ENT,           KC_BSPC, KC_SPC
   ),
-  // Held with Esc. The right hand does the work, since the left is holding the layer.
+  // Held with Esc. The right hand does the work, since the left is holding the layer; the left hand's
+  // own keys are the ones a free finger reaches from there. Screenshots sit where macOS has them: 3 the
+  // screen, 4 an area, 5 a window, and under them the recording.
   [1] = LAYOUT_voyager(
-    _______, KC_BRID, KC_BRIU, KC_PSCR, _______, _______,       SYS_MIC, SYS_DND, KC_MUTE, KC_VOLD, KC_VOLU, _______,
-    _______, _______, _______, _______, _______, _______,       _______, KC_MS_L, KC_MS_D, KC_MS_U, KC_MS_R, _______,
-    _______, _______, _______, _______, _______, _______,       _______, KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, _______,
-    QK_BOOT, _______, _______, _______, _______, _______,       _______, KC_MPRV, KC_MPLY, KC_MNXT, _______, _______,
-                                     _______, RGB_MODE_FORWARD, KC_BTN1, KC_BTN2
+    _______, KC_BRID, KC_BRIU, SHOT_SCREEN, SHOT_AREA,   SHOT_WINDOW,  SYS_MIC, SYS_DND, KC_MUTE, KC_VOLD, KC_VOLU, _______,
+    _______, _______, _______, _______,     SHOT_RECORD, _______,      _______, KC_MS_L, KC_MS_D, KC_MS_U, KC_MS_R, _______,
+    _______, _______, _______, _______,     _______,     _______,      _______, KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, _______,
+    QK_BOOT, _______, _______, _______,     _______,     _______,      _______, KC_MPRV, KC_MPLY, KC_MNXT, _______, _______,
+                                            _______,     _______,      KC_BTN1, KC_BTN2
   ),
 };
+
+// The lights are the typing heatmap, set at every start. The keyboard remembers its light effect across
+// power cycles, and with a "next effect" key on the old layout one stray press had left it on plain red.
+// There is no such key any more, and whatever is remembered no longer matters.
+void keyboard_post_init_user(void) {
+  rgb_matrix_enable_noeeprom();
+  rgb_matrix_mode_noeeprom(RGB_MATRIX_TYPING_HEATMAP);
+}
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   switch (keycode) {

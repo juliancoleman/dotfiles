@@ -161,11 +161,15 @@ binds {
     // F19 has no meaning of its own; the Voyager's system layer sends it for Do Not Disturb.
     F19 { spawn "qs-shell" "ipc" "call" "status" "doNotDisturb"; }
 
-    // Screenshot
+    // Screenshots: the Print key alone is the screen, with Shift an area, with Ctrl the focused window.
+    // The Voyager's system layer sends these from Esc+3, Esc+4 and Esc+5.
     Print { spawn "niri-screenshot"; }
+    Shift+Print { spawn "niri-screenshot-region"; }
+    Ctrl+Print { spawn "niri-screenshot-window"; }
     Super+Shift+S { spawn "niri-screenshot-region"; }
 
-    // Screen recording (toggle)
+    // Screen recording (toggle); Super+Print is what the Voyager sends from Esc+P.
+    Super+Print { spawn "niri-record-toggle"; }
     Super+Shift+5 { spawn "niri-record-toggle"; }
 }
 

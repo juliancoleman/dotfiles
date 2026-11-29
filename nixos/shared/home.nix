@@ -142,6 +142,7 @@ in
     (script "open-usb")
     (script "screenshot")
     (script "screenshot-region")
+    (script "screenshot-window")
     (script "record-toggle")
   ];
 

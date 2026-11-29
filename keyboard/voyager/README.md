@@ -16,8 +16,10 @@ Tab       A     R     S     T     G          M     N     E     I     O     [
                       Repeat/Shift  Enter    Backspace  Space
 ```
 
-- **Home row**, pinky to index: Alt, Super, Ctrl, Shift, mirrored on the right hand. A hold together with a
-  key of the *same* hand counts as a tap (chordal hold), so rolling over the home row types letters.
+- **Home row**, pinky to index: Alt, Super, Ctrl, Shift, mirrored on the right hand. That is the usual
+  order (Super, Alt, Ctrl, Shift) with the first two swapped, so that Super is under the ring finger while
+  the pinky holds Esc for the arrows. A hold together with a key of the *same* hand counts as a tap
+  (chordal hold), so rolling over the home row types letters.
 - **Left thumb**: tapped, it repeats the last key (`ll`, `ee`, an arrow, a shortcut). Held, it is Shift,
   and behaves like a plain Shift key: whatever is pressed while it is down is shifted, with either hand.
   So a repeat has to be a tap of its own, let go before the next key.
@@ -27,17 +29,24 @@ Tab       A     R     S     T     G          M     N     E     I     O     [
 System layer, while Esc is held. Blank keys do what they do on the base layer:
 
 ```
-          Bri-  Bri+  Print                  Mic   DND   Mute  Vol-  Vol+
-                                                   Mouse left, down, up, right
+held      Bri-  Bri+  Screen Area Window     Mic   DND   Mute  Vol-  Vol+
+                            Record                 Mouse left, down, up, right
                                                    Left  Down  Up    Right
 Boot                                               Prev  Play  Next
-                      -   Light mode         Click  Right click
+                                             Click  Right click
 ```
 
+- **Screenshots** sit where macOS has them: 3 the whole screen, 4 an area, 5 the focused window, and
+  under the 4 the screen recording, pressed once to start and again to stop. They send the Print key,
+  alone and with Shift, Ctrl and Super, which the session binds (`nixos/niri/config.kdl`).
 - Volume, mute, microphone mute, brightness, play/pause, next and previous send the standard keys, which
-  the session already answers to (`nixos/niri/config.kdl`).
+  the session already answers to.
 - **DND** sends F19, which the session binds to the shell's Do Not Disturb.
 - **Boot** puts the keyboard into its bootloader for flashing. It needs two hands on purpose.
+
+The lights are the typing heatmap, set every time the keyboard starts; there is no key to change the
+effect. (The Oryx layout had one at Esc+Enter, and the keyboard remembers the effect across power cycles,
+which is how it came to be plain red.)
 
 ## Changing it
 
