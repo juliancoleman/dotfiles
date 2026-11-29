@@ -28,8 +28,8 @@ in
     ./modules/messaging.nix
   ];
 
-  # The OnlyKey app's engine, in its ARM build on the MacBook.
-  nixpkgs.overlays = [ (import ../overlays/nwjs.nix) ];
+  # On the MacBook: the OnlyKey app's engine in its ARM build, and Ledger's app on an ARM Electron.
+  nixpkgs.overlays = [ (import ../overlays/nwjs.nix) (import ../overlays/ledger-live.nix) ];
 
   # ── Time ──
   time.timeZone = "America/Denver";
@@ -246,9 +246,10 @@ in
     (obsidian.override {
       commandLineArgs = lib.concatStringsSep " " (lib.filter (flag: flag != "") [ "--password-store=gnome-libsecret" offGpu ]);
     })
-    # Sets up the OnlyKey's slots (NW.js), and the Trezor wallet app (Electron).
+    # Sets up the OnlyKey's slots (NW.js), and the two wallet apps (Electron).
     (ownChromium onlykey "onlykey")
     (ownChromium trezor-suite "trezor-suite")
+    (ownChromium ledger-live-desktop "ledger-live-desktop")
     openscad
     # Utilities
     wl-clipboard
@@ -256,9 +257,7 @@ in
     grim
     slurp
     wf-recorder
-  ]
-  # Ledger publishes its app for Intel machines only.
-  ++ lib.optional pkgs.stdenv.hostPlatform.isx86_64 (offCard pkgs.ledger-live-desktop "ledger-live-desktop");
+  ];
 
   # ── Hardware keys, wallets, keyboard ──
   # The rules that let the signed-in user's programs talk to the devices: without them the OnlyKey app,
