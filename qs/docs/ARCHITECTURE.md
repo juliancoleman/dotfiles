@@ -62,8 +62,8 @@ Three processes exist:
 
 **`Agenda`**
 - `AgendaService` — what the open calendar lists with the month (`Agenda/EventsPane` under it,
-  `Agenda/TasksPane` beside it), each part off
-  until the config names it. Events (`agenda.calendar`, `agenda.user`): one CalDAV `calendar-query` REPORT
+  `Agenda/TasksPane` beside it), each part off until the config names it. Events (`agenda.calendar`,
+  `agenda.user`): one CalDAV `calendar-query` REPORT
   for last month through the next twelve, asked with `expand` so the server works out the repeats and the
   shell reads no recurrence rule; asked at start, every ten minutes, and as the calendar opens if the last
   answer is over a minute old or failed. It is a `curl` that reads the password from `calendar.key` beside
