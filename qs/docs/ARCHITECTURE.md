@@ -133,8 +133,8 @@ Paper (`paper`, ePaper-like) — written in pens. Every component is built from 
 panel never mixes idioms. Principles kept from the platform HIGs: one primary reading per panel, content
 over chrome, every state visible (hover, press, focus, on), and three sizes for what is pressed: a tile
 `Theme.rowHeight` (44), any other row `Theme.listRowHeight` (40), a small button `Theme.buttonSize` (26).
-These are logical pixels, so the smallest clears the 24 that WCAG 2.2 asks of a pointer target; a calendar
-header's month arrows are the one exception, as tall as that header (22).
+These are logical pixels, so the smallest clears the 24 that WCAG 2.2 asks of a pointer target. The
+calendar's month arrows are that button too, centered on a header line that is shorter than they are.
 
 ### Color
 

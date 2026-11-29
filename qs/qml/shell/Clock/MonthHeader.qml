@@ -28,7 +28,7 @@ Item {
     Item {
         id: titleBox
         anchors.centerIn: parent
-        width: Math.max(0, header.width - 2 * Theme.px(28) * header.opened)
+        width: Math.max(0, header.width - 2 * Theme.buttonSize * header.opened)
         height: header.height
 
         Text {
