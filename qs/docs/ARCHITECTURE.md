@@ -134,7 +134,8 @@ panel never mixes idioms. Principles kept from the platform HIGs: one primary re
 over chrome, every state visible (hover, press, focus, on), and three sizes for what is pressed: a tile
 `Theme.rowHeight` (44), any other row `Theme.listRowHeight` (40), a small button `Theme.buttonSize` (26).
 These are logical pixels, so the smallest clears the 24 that WCAG 2.2 asks of a pointer target. The
-calendar's month arrows are that button too, centered on a header line that is shorter than they are.
+calendar's header line grows from the date's height to a button's as the calendar opens
+(`ClockWidget.headerH`), so its month arrows are drawn whole.
 
 ### Color
 

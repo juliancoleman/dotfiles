@@ -11,8 +11,8 @@ HoverButton {
     property real opened: 0
 
     width: Theme.buttonSize * opened
-    // Taller than the header's line it is centered on, by a pixel or two each way.
     height: Theme.buttonSize
+    // Its box keeps a pixel off the rule under the header.
     inset: 1
     opacity: Math.max(opened, activeFocus ? 1 : 0)
     focusable: opened > 0.85

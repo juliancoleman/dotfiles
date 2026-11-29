@@ -74,13 +74,17 @@ Item {
     // Cross-edge thickness of the closed housing, tracking the pill/notch transition.
     readonly property real restingThickness: (verticalEdge ? vFace.timeColumn : hFace.timeBox)
         + housing.baseOuter + housing.baseInner
-    readonly property real headerH: 22
+    // The line the date sits on under the pointer. Opening the calendar, the same line becomes the month's
+    // header and grows to hold its buttons whole.
+    readonly property real dateLineH: 22
+    readonly property real monthHeaderH: Math.max(dateLineH, Theme.buttonSize)
+    readonly property real headerH: dateLineH + (monthHeaderH - dateLineH) * Math.min(1, openP)
     readonly property real calendarWidth: monthGrid.implicitWidth
     readonly property real gridHeight: monthGrid.implicitHeight
     readonly property real maxGridHeight: monthGrid.weekHeight + 6
         + 6 * monthGrid.cell + 5 * monthGrid.gap
     readonly property real calendarHeight: headerH + 6 + gridHeight
-    readonly property real maxCalendarHeight: headerH + 6 + maxGridHeight
+    readonly property real maxCalendarHeight: monthHeaderH + 6 + maxGridHeight
     readonly property real sideDateGap: 8
     readonly property real columnHeight: vFace.timeHeight + leadSpan + trailSpan
     // The docked date spans the whole notch beside it rather than only the time.
