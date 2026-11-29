@@ -15,6 +15,8 @@ Item {
     readonly property real dayEnd: new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime()
     readonly property int lineGap: Theme.px(6)
     readonly property int columnGap: Theme.px(8)
+    // What the page would need to show everything without scrolling; the clock makes room up to a limit.
+    readonly property real fullHeight: clock.monthHeaderH + 6 + page.implicitHeight
     // Titles start on one line, the same from day to day: after the widest a time of day or "All day" gets,
     // and further over only on a day that has something longer to say.
     readonly property real timeColumn: {
@@ -43,6 +45,12 @@ Item {
         font.family: Theme.fontFamily
         font.pixelSize: Theme.textLabel
         font.features: ({ "tnum": 1 })
+    }
+
+    FontMetrics {
+        id: cardFace
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.textLabel
     }
 
     // A newly opened calendar and a newly picked day are read from the top.
@@ -96,6 +104,12 @@ Item {
             width: parent.width
             spacing: pane.lineGap
 
+            SectionHeader {
+                visible: AgendaService.hasCalendar
+                width: page.width
+                text: I18n.tr("Events")
+            }
+
             Repeater {
                 model: pane.events
 
@@ -138,66 +152,55 @@ Item {
                 text: I18n.tr("No events")
             }
 
+            // The caption stands a little off the events above it.
+            Item {
+                visible: tasksHeader.visible && AgendaService.hasCalendar
+                width: page.width
+                height: Theme.px(4) - pane.lineGap
+            }
+
+            SectionHeader {
+                id: tasksHeader
+                visible: AgendaService.tasks.length > 0
+                width: page.width
+                text: I18n.tr("Tasks")
+            }
+
             Repeater {
                 model: AgendaService.tasks
 
-                Column {
-                    id: group
-                    required property var modelData
-                    required property int index
+                Item {
+                    id: card
+                    required property string modelData
                     width: page.width
-                    spacing: pane.lineGap
-                    // A lane's caption stands a little off whatever is above it.
-                    topPadding: index > 0 || AgendaService.hasCalendar ? Theme.px(4) : 0
+                    implicitHeight: cardTitle.implicitHeight
 
-                    SectionHeader {
-                        width: parent.width
-                        text: group.modelData.lane
+                    // An open circle, the way an undone thing is marked on paper.
+                    Rectangle {
+                        y: Math.round((cardFace.height - height) / 2)
+                        width: Theme.px(6)
+                        height: width
+                        radius: width / 2
+                        color: Theme.clear
+                        border.width: Theme.line
+                        border.color: Theme.textSecondary
                     }
 
-                    Repeater {
-                        model: group.modelData.cards
-
-                        Item {
-                            id: card
-                            required property string modelData
-                            width: group.width
-                            implicitHeight: cardTitle.implicitHeight
-
-                            // An open circle, the way an undone thing is marked on paper.
-                            Rectangle {
-                                y: Math.round((cardFace.height - height) / 2)
-                                width: Theme.px(6)
-                                height: width
-                                radius: width / 2
-                                color: Theme.clear
-                                border.width: Theme.line
-                                border.color: Theme.textSecondary
-                            }
-
-                            Text {
-                                id: cardTitle
-                                x: Theme.px(6) + pane.columnGap
-                                width: parent.width - x
-                                text: card.modelData
-                                textFormat: Text.PlainText
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                                color: Theme.textPrimary
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.textLabel
-                            }
-                        }
+                    Text {
+                        id: cardTitle
+                        x: Theme.px(6) + pane.columnGap
+                        width: parent.width - x
+                        text: card.modelData
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        color: Theme.textPrimary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textLabel
                     }
                 }
             }
         }
-    }
-
-    FontMetrics {
-        id: cardFace
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.textLabel
     }
 }

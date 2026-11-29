@@ -13,7 +13,9 @@ Item {
     readonly property real headerShown: clock.headerH * dateReveal
     readonly property real gridShown: clock.gridHeight * clock.openP
     readonly property real accessoryShown: clock.accessoryHeight * clock.accessoryP
-    readonly property real tail: headerShown + gridGap + gridShown + accessoryShown
+    // What the agenda adds below the month when it is the taller of the two.
+    readonly property real agendaTail: clock.agendaExtra * clock.openP
+    readonly property real tail: headerShown + gridGap + gridShown + agendaTail + accessoryShown
     readonly property real dateGap: 6 * clock.reveal + 2 * clock.expanded
     readonly property real digitsWidth: digits.implicitWidth
     readonly property real periodWidth: Math.max(ja.implicitWidth, en.implicitWidth)
@@ -161,7 +163,7 @@ Item {
             id: agendaSlotItem
             visible: face.clock.agendaShown
             width: face.clock.agendaWidth
-            height: face.headerShown + face.gridGap + face.gridShown
+            height: face.headerShown + face.gridGap + face.gridShown + face.agendaTail
             clip: true
             opacity: face.clock.openP * face.clock.calendarFade
             x: face.monthX + Math.max(header.width, face.clock.calendarWidth) / 2 + face.clock.agendaGap

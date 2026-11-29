@@ -104,8 +104,19 @@ Item {
     property date selectedDay: new Date()
     readonly property real panelWidth: vFace.sideDateColumn * hoverP * (1 - Math.min(1, expanded))
         + paneWidth * openP + accessoryWidth * accessoryP
+    // The agenda may stand taller than the month: as tall as what it lists, up to a limit, so a handful of
+    // tasks is read without scrolling. It follows the list with the panel's motion.
+    readonly property real agendaLimit: Theme.px(320)
+    property real agendaTall: agendaShown ? Math.min(agendaLimit, agendaPane.fullHeight) : 0
+    Behavior on agendaTall {
+        Move { motion: root.motion }
+    }
+    // The open calendar's whole height, and what of it is the agenda's alone.
+    readonly property real openHeight: Math.max(calendarHeight, agendaTall)
+    readonly property real agendaExtra: openHeight - calendarHeight
+    readonly property real maxOpenHeight: Math.max(maxCalendarHeight, agendaShown ? agendaLimit : 0)
     readonly property real panelHeight: sideDateSpan * hoverP * (1 - Math.min(1, expanded))
-        + calendarHeight * openP + accessoryHeight * accessoryP
+        + openHeight * openP + accessoryHeight * accessoryP
     // Beside a side notch, hover's date sits a small gap from the time; an open panel takes the shared gutter.
     readonly property real sideGap: sideDateGap * hoverP * (1 - Math.min(1, expanded))
         + Theme.panelPad * Math.min(1, expanded)
@@ -155,8 +166,8 @@ Item {
             + (Theme.padX + 12) * 2) * springRoom)
     readonly property real reservedHeight: Math.ceil((verticalEdge
         ? Math.max(vFace.timeHeight + vFace.periodHeight + leadSpan + trailSpan,
-                   maxCalendarHeight, accessoryHeight) * openZoom + (Theme.padY + 10) * 2
-        : (Math.max(hFace.glyphHeight, hFace.notchLineHeight) + Math.max(maxCalendarHeight, accessoryHeight) + 12)
+                   maxOpenHeight, accessoryHeight) * openZoom + (Theme.padY + 10) * 2
+        : (Math.max(hFace.glyphHeight, hFace.notchLineHeight) + Math.max(maxOpenHeight, accessoryHeight) + 12)
             * openZoom + Theme.padY + Theme.floatMargin + 18) * springRoom)
     implicitWidth: reservedWidth
     implicitHeight: reservedHeight
@@ -438,10 +449,11 @@ Item {
     }
 
     AgendaPane {
+        id: agendaPane
         parent: root.verticalEdge ? vFace.agendaSlot : hFace.agendaSlot
         clock: root
         visible: root.agendaShown
         width: root.agendaWidth
-        height: root.calendarHeight
+        height: root.openHeight
     }
 }

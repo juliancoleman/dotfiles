@@ -29,6 +29,8 @@ var strings = {
     "Until %1": "%1まで",
     "No events": "予定なし",
     "Untitled": "無題",
+    "Events": "予定",
+    "Tasks": "タスク",
 
     // Control center
     "Control center": "コントロールセンター",

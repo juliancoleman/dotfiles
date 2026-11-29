@@ -68,7 +68,7 @@ Three processes exist:
   answer is over a minute old or failed. It is a `curl` that reads the password from `calendar.key` beside
   the config file (`--variable key@… --expand-user`). A time written in a named zone is turned into a
   moment by `date` (`TZ="…"`), since the QML engine knows no zones. Events are filed by day (`days`), which
-  the month grid reads for its dots. Cards (`agenda.board`, `agenda.lanes`): the unticked cards of an
+  the month grid reads for its dots. Tasks (`agenda.board`, `agenda.lanes`): the unticked cards of an
   Obsidian Kanban note's lanes, read from the file and again whenever it changes.
 
 **`Settings`**
@@ -227,12 +227,14 @@ calendar's header line grows from the date's height to a button's as the calenda
   is a dash on the same reel, so it rolls in when it arrives: the weather circle is there from the start
   whenever a place is set (`WeatherService.expected`), and opens once it has a reading.
 - **The month and its agenda.** The open calendar is a month; with an agenda configured, a second column
-  of the same height lies beside it across a vertical rule, its heading on the month header's line and
-  rule. Along a side bar the month keeps the side next to the time; under a top or bottom bar the agenda
-  is to its right. A day with events carries a dot. A day is then a `HoverButton` (not a Tab stop: the
-  arrow keys turn months): the chosen day wears a ring, today keeps its ink, and the agenda lists the
-  chosen day's events, then the board's cards. Events lead with their time, cards with an open circle;
-  neither is pressed, so neither is a row. Without an agenda the calendar is drawn as it always was.
+  lies beside it across a vertical rule, its heading on the month header's line and rule. It is as tall
+  as what it lists, never shorter than the month and never taller than `ClockWidget.agendaLimit`, past
+  which it scrolls; the month stays at the top of its own column. Along a side bar the month keeps the
+  side next to the time; under a top or bottom bar the agenda is to its right. A day with events carries
+  a dot. A day is then a `HoverButton` (not a Tab stop: the arrow keys turn months): the chosen day wears
+  a ring, today keeps its ink, and the agenda lists the chosen day's events under "Events", then the
+  board's cards under "Tasks". Events lead with their time, cards with an open circle; neither is
+  pressed, so neither is a row. Without an agenda the calendar is drawn as it always was.
 - **Ring readouts.** A live 0..1 reading (meter, usage, battery) may ring its glyph (`Status/StatusArc`);
   never the setpoint its own slider already shows.
 - **Drawn glyphs.** Icons are `StatusGlyph` stroke paths (Lucide), never an icon font.

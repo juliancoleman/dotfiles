@@ -15,7 +15,7 @@ import "../Common"
 // answer is kept on disk and shown until the server answers again: a server that is asleep empties nothing.
 //
 // Cards are read from the note itself, in the form the Obsidian Kanban plugin writes: a lane is a `##`
-// heading, a card an unticked `- [ ]` line under it.
+// heading, a card an unticked `- [ ]` line under it. The cards of the chosen lanes are the tasks.
 Singleton {
     id: root
 
@@ -36,7 +36,7 @@ Singleton {
 
     // "2026-12-05" → that day's events in reading order: [{ title, allDay, start, end }], times in ms.
     property var days: ({})
-    // The board's lanes that hold cards, in the board's order: [{ lane, cards: [title] }].
+    // The cards in the chosen lanes, in the board's order, as their titles.
     property var tasks: []
     property real askedAt: 0
     property bool asking: false
@@ -252,33 +252,25 @@ Singleton {
             tasks = []
             return
         }
-        const groups = []
-        let current = null
+        const cards = []
+        let wanted = false
         for (const line of board.text().split("\n")) {
             // The plugin's settings and the archive end the board.
             if (line.startsWith("%% kanban:settings") || line.trim() === "***")
                 break
             const lane = /^## +(.+?)\s*$/.exec(line)
             if (lane) {
-                current = lanes.indexOf(lane[1]) >= 0 ? { lane: lane[1], cards: [] } : null
-                if (current)
-                    groups.push(current)
+                wanted = lanes.indexOf(lane[1]) >= 0
                 continue
             }
-            if (!current)
+            if (!wanted)
                 continue
-            // A lane marked complete holds what is done.
-            if (line.trim() === "**Complete**") {
-                groups.pop()
-                current = null
-                continue
-            }
             const card = /^- \[ \] (.*)$/.exec(line)
             const title = card ? plain(card[1]) : ""
             if (title !== "")
-                current.cards.push(title)
+                cards.push(title)
         }
-        tasks = groups.filter(group => group.cards.length > 0)
+        tasks = cards
     }
 
     // `done` gets everything the command printed.
