@@ -15,10 +15,11 @@ let
       postBuild = "wrapProgram $out/bin/${bin} --add-flags ${lib.escapeShellArg flags}";
     };
   offCard = withFlags offGpu;
-  # Trezor Suite's own Electron looks for an X server first and gives up where there is none (the
-  # MacBook), so there it is told to use Wayland.
-  trezorFlags = lib.concatStringsSep " " (lib.filter (flag: flag != "")
-    [ offGpu (lib.optionalString (!config.programs.xwayland.enable) "--ozone-platform=wayland") ]);
+  # Trezor Suite and the OnlyKey app bring their own Chromium. Started from the launcher it finds
+  # Wayland by itself; started any other way (a terminal, over ssh) it looks for an X server and gives up
+  # where there is none (the MacBook). There they are told outright.
+  ownChromium = withFlags (lib.concatStringsSep " " (lib.filter (flag: flag != "")
+    [ offGpu (lib.optionalString (!config.programs.xwayland.enable) "--ozone-platform=wayland") ]));
 in
 {
   imports = [
@@ -245,10 +246,9 @@ in
     (obsidian.override {
       commandLineArgs = lib.concatStringsSep " " (lib.filter (flag: flag != "") [ "--password-store=gnome-libsecret" offGpu ]);
     })
-    # Sets up the OnlyKey's slots. Chromium inside (NW.js), so off the card like the others.
-    (offCard onlykey "onlykey")
-    # Wallet apps, Electron both.
-    (withFlags trezorFlags trezor-suite "trezor-suite")
+    # Sets up the OnlyKey's slots (NW.js), and the Trezor wallet app (Electron).
+    (ownChromium onlykey "onlykey")
+    (ownChromium trezor-suite "trezor-suite")
     openscad
     # Utilities
     wl-clipboard
