@@ -103,6 +103,12 @@ in
   # ── Disk automount ──
   services.udisks2.enable = true;
 
+  # ── Shutdown ──
+  # A program in the session that ignores the request to quit is killed after 15 seconds, not 90.
+  # Bitwarden (twice on the MacBook) and Signal (once on the desktop), sitting in the background, each
+  # held a shutdown for the full minute and a half.
+  systemd.user.settings.Manager.DefaultTimeoutStopSec = "15s";
+
   # ── Fish ──
   programs.fish.enable = true;
 
