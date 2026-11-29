@@ -30,9 +30,12 @@ Item {
     // Content wider than the row centers on the housing rather than the body, so the body grows by
     // the housing's pad skew; the row is nudged back to hold its resting place as the pads change.
     readonly property real padSkew: Math.abs(housing.padRight - housing.padLeft)
-    readonly property real bodyWidth: Math.max(rowSpan, (header.implicitWidth + padSkew) * dateReveal,
+    // The agenda opens to the right of the month, which moves over by half of it to stay centered with it.
+    readonly property real agendaShift: clock.agendaSpan * clock.openP
+    readonly property real bodyWidth: Math.max(rowSpan, (header.implicitWidth + agendaShift + padSkew) * dateReveal,
                                                (clock.accessoryWidth + padSkew) * clock.accessoryP)
     readonly property real centerX: (bodyWidth + housing.padRight - housing.padLeft) / 2
+    readonly property real monthX: centerX - agendaShift / 2
     readonly property real bodyHeight: timeBox + dateGap + tail
     readonly property real timeY: (clock.dateAboveTime ? tail + dateGap : 0) + timeLead
     readonly property real rowNudge: ((housing.restLeft - housing.restRight)
@@ -43,6 +46,7 @@ Item {
     readonly property Item leadSlot: leadSlotItem
     readonly property Item accessorySlot: accessorySlotItem
     readonly property Item gridSlot: gridSlotItem
+    readonly property Item agendaSlot: agendaSlotItem
     // The digits themselves, so the housing can tell a press on the time from one on panel gutter.
     readonly property Item timeItem: digits
 
@@ -99,7 +103,7 @@ Item {
             height: face.headerShown
             clip: true
             opacity: face.dateReveal * face.clock.calendarFade
-            x: face.centerX - width / 2
+            x: face.monthX - width / 2
             y: face.headerY
         }
 
@@ -140,8 +144,28 @@ Item {
             height: face.gridShown
             clip: true
             opacity: face.clock.openP * face.clock.calendarFade
-            x: face.centerX - width / 2
+            x: face.monthX - width / 2
             y: face.gridY
+        }
+
+        Rule {
+            vertical: true
+            visible: face.clock.agendaShown
+            x: agendaSlotItem.x - face.clock.agendaGap / 2 - width / 2
+            y: face.headerY
+            height: agendaSlotItem.height
+            opacity: face.clock.openP * face.clock.calendarFade
+        }
+
+        Item {
+            id: agendaSlotItem
+            visible: face.clock.agendaShown
+            width: face.clock.agendaWidth
+            height: face.headerShown + face.gridGap + face.gridShown
+            clip: true
+            opacity: face.clock.openP * face.clock.calendarFade
+            x: face.monthX + Math.max(header.width, face.clock.calendarWidth) / 2 + face.clock.agendaGap
+            y: face.headerY
         }
 
         Item {

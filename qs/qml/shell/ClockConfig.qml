@@ -26,6 +26,13 @@ Singleton {
     property string launcherView: "large"
     // The Immich library the launcher searches for photos, as "http://host:port"; empty for none.
     property string photosUrl: ""
+    // The calendar's agenda (Agenda/AgendaService), each part off while empty: the CalDAV calendar whose
+    // events it lists, as its collection's URL, with the user to sign in as; the Kanban board note whose
+    // cards it lists, as a path; and which of the board's lanes.
+    property string agendaCalendar: ""
+    property string agendaUser: ""
+    property string agendaBoard: ""
+    property var agendaLanes: ["Doing", "Next"]
     property int duration: 250
     property real springOvershoot: 2
     property string batteryPercentage: "low"
@@ -144,6 +151,17 @@ Singleton {
         launcherView = pick("launcher.view", launcher.view, oneOf("list", "large", "small"), "large", launcherView)
         photosUrl = pick("launcher.photos", launcher.photos,
                          raw => typeof raw === "string" && /^(https?:\/\/[^\s\/]+)?$/.test(raw), "", photosUrl)
+        const agenda = parsed && parsed.agenda ? parsed.agenda : {}
+        agendaCalendar = pick("agenda.calendar", agenda.calendar,
+                              raw => typeof raw === "string" && /^(https?:\/\/\S+)?$/.test(raw), "", agendaCalendar)
+        agendaUser = pick("agenda.user", agenda.user, raw => typeof raw === "string" && /^[^\s:]*$/.test(raw), "",
+                          agendaUser)
+        agendaBoard = pick("agenda.board", agenda.board, raw => typeof raw === "string", "", agendaBoard)
+        const nextLanes = pick("agenda.lanes", agenda.lanes,
+                               raw => Array.isArray(raw) && raw.every(lane => typeof lane === "string"),
+                               ["Doing", "Next"], agendaLanes)
+        if (JSON.stringify(nextLanes) !== JSON.stringify(agendaLanes))
+            agendaLanes = nextLanes
         use24Hour = pick("clock.hourCycle", clock.hourCycle, oneOf(12, 24), 24, use24Hour ? 24 : 12) === 24
         showPeriod = pick("clock.meridiem", clock.meridiem, oneOf("shown", "hidden"), "shown",
                           showPeriod ? "shown" : "hidden") === "shown"

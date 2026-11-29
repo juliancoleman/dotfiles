@@ -2,11 +2,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "."
+import "Common"
 import "Launcher"
 import "Settings"
 import "Status"
 
 ShellRoot {
+    id: shell
+
+    // Asked for by `qs-shell ipc call calendar toggle`; the bar on that output answers.
+    signal calendarRequested(string screenName)
+
     // Work that goes on with no panel open: saved refresh rates go back on, the screen and the keyboard
     // backlights follow the light sensor, and hypridle's listeners follow the screen-off setting.
     Component.onCompleted: {
@@ -20,7 +26,16 @@ ShellRoot {
         model: Quickshell.screens
 
         delegate: ClockBar {
+            id: bar
             modelData: modelData
+
+            Connections {
+                target: shell
+                function onCalendarRequested(screenName) {
+                    if (screenName === bar.modelData.name)
+                        bar.toggleCalendar()
+                }
+            }
         }
     }
 
@@ -47,6 +62,15 @@ ShellRoot {
 
         function toggle(): void {
             SettingsState.toggle()
+        }
+    }
+
+    // The calendar opens or closes on the bar of the output niri has focused.
+    IpcHandler {
+        target: "calendar"
+
+        function toggle(): void {
+            FocusedOutput.find(name => shell.calendarRequested(name))
         }
     }
 

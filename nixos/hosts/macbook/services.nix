@@ -3,13 +3,16 @@
 # What a machine needs to use them (name resolution, the CA, Syncthing) is in shared/system.nix.
 #
 # Secrets stay out of the repo, in /var/lib/secrets:
-#   radicale.htpasswd   home-secret radicale
-#   restic-password     home-secret backup
-#   nas.credentials     two lines by hand: username=…  password=…
+#   radicale.htpasswd     home-secret radicale (the reader's line is added by calendar-reader-login)
+#   restic-password       home-secret backup
+#   nas.credentials       two lines by hand: username=…  password=…
+#   calendar-reader.key   generated here; each computer's shell has a copy in ~/.config/qs/calendar.key
 { config, lib, pkgs, ... }:
 let
   site = "${config.networking.hostName}.local";
   davUser = "julian";
+  # The login a desktop shell lists the calendar's events with: it may read the calendar and nothing else.
+  calendarReader = "reader";
   storage = "/var/lib/radicale/collections";
   collections = "${storage}/collection-root/${davUser}";
   vaultContacts = "/home/julian/obsidian-vault/Contacts";
@@ -64,12 +67,46 @@ in
     };
     # First matching section wins, and sections are written in name order.
     rights = {
+      "05-reader-reads-the-calendar" = { user = calendarReader; collection = "${davUser}/calendar"; permissions = "r"; };
+      "06-reader-nothing-else" = { user = calendarReader; collection = ".*"; permissions = ""; };
       # The phone address book is a mirror of the vault: clients may read it, only the exporter writes it.
       "10-phone-read-only" = { user = davUser; collection = "${davUser}/phone"; permissions = "r"; };
       "20-root" = { user = ".+"; collection = ""; permissions = "R"; };
       "30-principal" = { user = ".+"; collection = "{user}"; permissions = "RW"; };
       "40-collections" = { user = ".+"; collection = "{user}/[^/]+"; permissions = "rw"; };
     };
+  };
+
+  # The reader's password is made here, not chosen: 48 letters and digits in a root-only file, and its
+  # bcrypt line beside the owner's. Delete the key file and restart this unit for a new one, then copy
+  # the key to each computer again.
+  systemd.services.calendar-reader-login = {
+    description = "Read-only calendar login for the desktop shells";
+    wantedBy = [ "multi-user.target" ];
+    before = [ "radicale.service" ];
+    path = [ pkgs.mkpasswd ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      UMask = "0077";
+    };
+    script = ''
+      set -eu
+      key=/var/lib/secrets/calendar-reader.key
+      logins=/var/lib/secrets/radicale.htpasswd
+      if [ ! -s "$key" ]; then
+        head -c 512 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 48 > "$key"
+        # A line left from an earlier key no longer matches. The file is rewritten only in that case,
+        # and only once the other logins have been read back whole.
+        if grep -q '^${calendarReader}:' "$logins"; then
+          others=$(grep -v '^${calendarReader}:' "$logins") || others=""
+          if [ -n "$others" ]; then printf '%s\n' "$others" > "$logins"; else : > "$logins"; fi
+        fi
+      fi
+      if ! grep -q '^${calendarReader}:' "$logins"; then
+        printf '%s:%s\n' '${calendarReader}' "$(mkpasswd --method=bcrypt --rounds=10 --stdin < "$key")" >> "$logins"
+      fi
+    '';
   };
 
   systemd.tmpfiles.settings."10-home-services" = {

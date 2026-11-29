@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "../Agenda"
 import "../Common"
 
 Item {
@@ -90,8 +91,19 @@ Item {
     // The docked date spans the whole notch beside it rather than only the time.
     readonly property real sideDateSpan: trailing > 0 || leading > 0
         ? Math.max(vFace.sideDateBlock, columnHeight) : vFace.sideDateBlock
+    // The agenda (Agenda/AgendaService) lies beside the month when the config names a calendar or a board:
+    // on the screen's side of it along a side bar, to its right under a top or bottom one.
+    readonly property bool agendaShown: AgendaService.enabled
+    readonly property real agendaWidth: agendaShown ? Theme.px(196) : 0
+    // The gutter between the two, with a rule down its middle.
+    readonly property real agendaGap: agendaShown ? 2 * Theme.px(10) + Theme.line : 0
+    readonly property real agendaSpan: agendaGap + agendaWidth
+    // The open calendar's whole width: the month, and the agenda when there is one.
+    readonly property real paneWidth: calendarWidth + agendaSpan
+    // The day the agenda lists: today each time the calendar opens, then whichever day is picked.
+    property date selectedDay: new Date()
     readonly property real panelWidth: vFace.sideDateColumn * hoverP * (1 - Math.min(1, expanded))
-        + calendarWidth * openP + accessoryWidth * accessoryP
+        + paneWidth * openP + accessoryWidth * accessoryP
     readonly property real panelHeight: sideDateSpan * hoverP * (1 - Math.min(1, expanded))
         + calendarHeight * openP + accessoryHeight * accessoryP
     // Beside a side notch, hover's date sits a small gap from the time; an open panel takes the shared gutter.
@@ -136,10 +148,10 @@ Item {
 
     readonly property real springRoom: 1.16
     readonly property real reservedWidth: Math.ceil((verticalEdge
-        ? (vFace.timeColumn + Theme.panelPad + Math.max(calendarWidth, accessoryWidth)) * openZoom
+        ? (vFace.timeColumn + Theme.panelPad + Math.max(paneWidth, accessoryWidth)) * openZoom
             + (Theme.padX + 12) * 2 + Theme.floatMargin
         : (Math.max(hFace.digitsWidth + hFace.periodWidth + Theme.periodGap + leadSpan + trailSpan,
-                    dateMeasure.implicitWidth, calendarWidth, accessoryWidth) + 8) * openZoom
+                    dateMeasure.implicitWidth, paneWidth, accessoryWidth) + 8) * openZoom
             + (Theme.padX + 12) * 2) * springRoom)
     readonly property real reservedHeight: Math.ceil((verticalEdge
         ? Math.max(vFace.timeHeight + vFace.periodHeight + leadSpan + trailSpan,
@@ -197,11 +209,25 @@ Item {
         const now = systemClock.date
         viewYear = now.getFullYear()
         viewMonth = now.getMonth()
+        selectedDay = now
+        AgendaService.wake()
         monthGrid.show(viewYear, viewMonth, false)
         calendarOpen = true
         aimHover(true)
         openEase.aim(1)
         Qt.callLater(function () { root.forceActiveFocus() })
+    }
+
+    // A day as the agenda's heading: "Today", else "Sat, Dec 5", with the year when it is another one.
+    function dayTitle(day) {
+        const sameYear = day.getFullYear() === today.getFullYear()
+        if (sameYear && day.getMonth() === today.getMonth() && day.getDate() === today.getDate())
+            return I18n.tr("Today")
+        if (localeName === "jp")
+            return (sameYear ? "" : day.getFullYear() + "年") + (day.getMonth() + 1) + "月" + day.getDate() + "日("
+                + dayMarks[day.getDay()] + ")"
+        return dayNames[day.getDay()].slice(0, 3) + ", " + monthNames[day.getMonth()].slice(0, 3) + " "
+            + day.getDate() + (sameYear ? "" : " " + day.getFullYear())
     }
 
     // Whether a point (in `from`'s coordinates) lands on the time digits, with a finger's slack around them.
@@ -405,5 +431,17 @@ Item {
         localeName: root.localeName
         today: systemClock.date
         motion: root.motion
+        marks: AgendaService.days
+        selectable: root.agendaShown
+        selectedKey: AgendaService.key(root.selectedDay)
+        onChosen: (year, month, day) => root.selectedDay = new Date(year, month, day)
+    }
+
+    AgendaPane {
+        parent: root.verticalEdge ? vFace.agendaSlot : hFace.agendaSlot
+        clock: root
+        visible: root.agendaShown
+        width: root.agendaWidth
+        height: root.calendarHeight
     }
 }

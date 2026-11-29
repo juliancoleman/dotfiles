@@ -30,6 +30,12 @@ Item {
     property string todayKey: ""
     property real slideX: 0
     property real slideFade: 1
+    // Days that carry a dot, by "2026-12-05"; any value marks the day.
+    property var marks: ({})
+    // With `selectable`, a day is a button that reports itself, and `selectedKey`'s day wears a ring.
+    property bool selectable: false
+    property string selectedKey: ""
+    signal chosen(int year, int month, int day)
 
     function weekRows(nextYear, nextMonth) {
         const firstDow = new Date(nextYear, nextMonth, 1).getDay()
@@ -45,8 +51,13 @@ Item {
         const next = []
         for (var i = 0; i < count * columns; ++i) {
             const cellDate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
+            const pad = n => (n < 10 ? "0" : "") + n
             next.push({
                 day: cellDate.getDate(),
+                month: cellDate.getMonth(),
+                year: cellDate.getFullYear(),
+                key: cellDate.getFullYear() + "-" + pad(cellDate.getMonth() + 1) + "-" + pad(cellDate.getDate()),
+                name: cellDate.toLocaleDateString(Qt.locale(I18n.qtLocale), Locale.LongFormat),
                 inMonth: cellDate.getFullYear() === nextYear && cellDate.getMonth() === nextMonth,
                 today: cellDate.getFullYear() === today.getFullYear()
                     && cellDate.getMonth() === today.getMonth()
@@ -151,13 +162,21 @@ Item {
             Repeater {
                 model: grid.days
 
-                Item {
+                HoverButton {
                     required property var modelData
                     required property int index
                     x: (index % grid.columns) * (grid.cell + grid.gap)
                     y: Math.floor(index / grid.columns) * (grid.cell + grid.gap)
                     width: grid.cell
                     height: grid.cell
+                    motion: grid.motion
+                    round: true
+                    // The arrow keys turn the months; the days are picked with the pointer.
+                    focusable: false
+                    enabled: grid.selectable
+                    outlined: grid.selectable && modelData.key === grid.selectedKey
+                    label: modelData.name
+                    onActivated: grid.chosen(modelData.year, modelData.month, modelData.day)
 
                     // Today: marked by the blue-black ink alone.
                     Text {
@@ -171,6 +190,18 @@ Item {
                         font.pixelSize: Theme.textBody
                         font.weight: Theme.clockFontWeight
                         font.features: ({ "tnum": 1 })
+                    }
+
+                    // Something is on that day.
+                    Rectangle {
+                        visible: grid.marks[modelData.key] !== undefined
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height - height - Theme.px(2)
+                        width: Theme.px(3)
+                        height: width
+                        radius: width / 2
+                        color: modelData.today ? Theme.today
+                             : modelData.inMonth ? Theme.textSecondary : Theme.statusDim
                     }
                 }
             }

@@ -1,0 +1,3 @@
+module Agenda
+singleton AgendaService 1.0 AgendaService.qml
+AgendaPane 1.0 AgendaPane.qml

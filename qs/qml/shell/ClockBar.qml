@@ -36,6 +36,11 @@ PanelWindow {
         closeExcept(null)
     }
 
+    function toggleCalendar() {
+        LauncherState.close()
+        clock.toggleCalendar()
+    }
+
     function closeAll() {
         closePanels()
         LauncherState.close()

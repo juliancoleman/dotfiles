@@ -24,6 +24,11 @@ var strings = {
     // Calendar
     "Previous month": "前の月",
     "Next month": "次の月",
+    "Today": "今日",
+    "All day": "終日",
+    "Until %1": "%1まで",
+    "No events": "予定なし",
+    "Untitled": "無題",
 
     // Control center
     "Control center": "コントロールセンター",

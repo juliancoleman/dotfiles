@@ -39,7 +39,10 @@ case "$1" in
       exit 1
     fi
     hash=$(printf '%s' "$first" | mkpasswd --method=bcrypt --rounds=10 --stdin)
-    printf '%s:%s\n' "@davUser@" "$hash" | sudo tee /var/lib/secrets/radicale.htpasswd >/dev/null
+    # Other logins in the file (the shell's read-only one) stay as they are.
+    others=$(sudo grep -v "^@davUser@:" /var/lib/secrets/radicale.htpasswd || true)
+    { printf '%s:%s\n' "@davUser@" "$hash"; [ -z "$others" ] || printf '%s\n' "$others"; } \
+      | sudo tee /var/lib/secrets/radicale.htpasswd >/dev/null
     ;;
   backup)
     printf '%s\n' "$first" | sudo install -m 0600 -o root -g root /dev/stdin /var/lib/secrets/restic-password
