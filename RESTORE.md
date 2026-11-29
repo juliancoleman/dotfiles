@@ -58,12 +58,12 @@ The files are now under `/tmp/restore`, at their original paths. Remove `/tmp/na
 After `nixos-rebuild switch --impure --flake .#macbook-pro` has created the services:
 
 ```bash
-sudo systemctl stop radicale caddy syncthing contacts-export.timer
+sudo systemctl stop radicale caddy syncthing contacts-export.timer board-export.timer
 sudo cp -a /tmp/restore/var/lib/radicale/. /var/lib/radicale/
 sudo cp -a /tmp/restore/var/lib/home-tls/. /var/lib/home-tls/
 sudo cp -a /tmp/restore/home/julian/obsidian-vault /home/julian/
 sudo cp -a /tmp/restore/home/julian/.config/syncthing/. /home/julian/.config/syncthing/
-sudo systemctl start radicale caddy syncthing contacts-export.timer
+sudo systemctl start radicale caddy syncthing contacts-export.timer board-export.timer
 ```
 
 All four copies need `sudo`: restic restores as root, and `/tmp/restore` is closed to everyone else.

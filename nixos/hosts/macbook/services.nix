@@ -13,6 +13,8 @@ let
   storage = "/var/lib/radicale/collections";
   collections = "${storage}/collection-root/${davUser}";
   vaultContacts = "/home/julian/obsidian-vault/Contacts";
+  # The folder holding the Kanban board note (Board.md).
+  vaultBoard = "/home/julian/obsidian-vault/Home setup";
   tlsDir = "/var/lib/home-tls";
 
   exportPython = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
@@ -121,6 +123,37 @@ in
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnBootSec = "2min";
+      OnUnitActiveSec = "5min";
+    };
+  };
+
+  # ── The board's dated cards → events on the calendar ──
+  systemd.services.board-export = {
+    description = "Put the Kanban board's dated cards on the Radicale calendar";
+    serviceConfig = {
+      Type = "oneshot";
+      User = "radicale";
+      Group = "radicale";
+      ExecStart = lib.concatStringsSep " " [
+        "${pkgs.python3}/bin/python ${./board-export.py}"
+        "--board /run/board/Board.md"
+        "--storage ${storage}"
+        "--collection ${davUser}/calendar"
+      ];
+      # The service user sees nothing of /home except that one folder, read-only, under a name without
+      # a space in it. A vault that has not synced yet leaves it missing, which the script takes in stride.
+      ProtectHome = "tmpfs";
+      BindReadOnlyPaths = [ ''-"${vaultBoard}:/run/board"'' ];
+      ProtectSystem = "strict";
+      ReadWritePaths = [ storage ];
+      PrivateTmp = true;
+      NoNewPrivileges = true;
+    };
+  };
+  systemd.timers.board-export = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "3min";
       OnUnitActiveSec = "5min";
     };
   };
