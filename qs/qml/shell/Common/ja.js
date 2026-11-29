@@ -31,6 +31,7 @@ var strings = {
     "Untitled": "無題",
     "Events": "予定",
     "Tasks": "タスク",
+    "No tasks": "タスクなし",
 
     // Control center
     "Control center": "コントロールセンター",

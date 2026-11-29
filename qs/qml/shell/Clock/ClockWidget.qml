@@ -91,30 +91,37 @@ Item {
     // The docked date spans the whole notch beside it rather than only the time.
     readonly property real sideDateSpan: trailing > 0 || leading > 0
         ? Math.max(vFace.sideDateBlock, columnHeight) : vFace.sideDateBlock
-    // The agenda (Agenda/AgendaService) lies beside the month when the config names a calendar or a board:
-    // on the screen's side of it along a side bar, to its right under a top or bottom one.
-    readonly property bool agendaShown: AgendaService.enabled
-    readonly property real agendaWidth: agendaShown ? Theme.px(196) : 0
-    // The gutter between the two, with a rule down its middle.
-    readonly property real agendaGap: agendaShown ? 2 * Theme.px(10) + Theme.line : 0
-    readonly property real agendaSpan: agendaGap + agendaWidth
-    // The open calendar's whole width: the month, and the agenda when there is one.
-    readonly property real paneWidth: calendarWidth + agendaSpan
-    // The day the agenda lists: today each time the calendar opens, then whichever day is picked.
+    // The agenda (Agenda/AgendaService), each part there when the config names it: a calendar's events under
+    // the month, a board's tasks beside it, on the screen's side of it along a side bar and to its right
+    // under a top or bottom one.
+    readonly property bool eventsShown: AgendaService.hasCalendar
+    readonly property bool tasksShown: AgendaService.hasBoard
+    readonly property real tasksWidth: tasksShown ? Theme.px(196) : 0
+    // The gutter between the month and the tasks, with a rule down its middle.
+    readonly property real tasksGap: tasksShown ? 2 * Theme.px(10) + Theme.line : 0
+    readonly property real tasksSpan: tasksGap + tasksWidth
+    // The open calendar's whole width: the month, and the tasks when there are any.
+    readonly property real paneWidth: calendarWidth + tasksSpan
+    // The day whose events are listed: today each time the calendar opens, then whichever day is picked.
     property date selectedDay: new Date()
     readonly property real panelWidth: vFace.sideDateColumn * hoverP * (1 - Math.min(1, expanded))
         + paneWidth * openP + accessoryWidth * accessoryP
-    // The agenda may stand taller than the month: as tall as what it lists, up to a limit, so a handful of
-    // tasks is read without scrolling. It follows the list with the panel's motion.
+    // The open calendar is as tall as the taller column asks, up to a limit, past which that column scrolls;
+    // and never shorter than the month with the events' caption and one line under it. What lies below the
+    // month is worked out from the month at rest, so it moves once per change, with the panel's motion.
     readonly property real agendaLimit: Theme.px(320)
-    property real agendaTall: agendaShown ? Math.min(agendaLimit, agendaPane.fullHeight) : 0
-    Behavior on agendaTall {
+    readonly property real monthAtRest: monthHeaderH + 6 + monthGrid.restHeight
+    property real belowMonthAim: Math.max(
+        eventsShown ? eventsPane.floorHeight : 0,
+        Math.min(agendaLimit, Math.max(monthAtRest + (eventsShown ? eventsPane.fullHeight : 0),
+                                       tasksShown ? tasksPane.fullHeight : 0)) - monthAtRest)
+    Behavior on belowMonthAim {
         Move { motion: root.motion }
     }
-    // The open calendar's whole height, and what of it is the agenda's alone.
-    readonly property real openHeight: Math.max(calendarHeight, agendaTall)
-    readonly property real agendaExtra: openHeight - calendarHeight
-    readonly property real maxOpenHeight: Math.max(maxCalendarHeight, agendaShown ? agendaLimit : 0)
+    readonly property real belowMonth: Math.max(0, belowMonthAim)
+    readonly property real openHeight: calendarHeight + belowMonth
+    readonly property real maxOpenHeight: Math.max(
+        maxCalendarHeight + (eventsShown ? eventsPane.floorHeight : 0), tasksShown || eventsShown ? agendaLimit : 0)
     readonly property real panelHeight: sideDateSpan * hoverP * (1 - Math.min(1, expanded))
         + openHeight * openP + accessoryHeight * accessoryP
     // Beside a side notch, hover's date sits a small gap from the time; an open panel takes the shared gutter.
@@ -443,17 +450,26 @@ Item {
         today: systemClock.date
         motion: root.motion
         marks: AgendaService.days
-        selectable: root.agendaShown
+        selectable: root.eventsShown
         selectedKey: AgendaService.key(root.selectedDay)
         onChosen: (year, month, day) => root.selectedDay = new Date(year, month, day)
     }
 
-    AgendaPane {
-        id: agendaPane
-        parent: root.verticalEdge ? vFace.agendaSlot : hFace.agendaSlot
+    EventsPane {
+        id: eventsPane
+        parent: root.verticalEdge ? vFace.eventsSlot : hFace.eventsSlot
         clock: root
-        visible: root.agendaShown
-        width: root.agendaWidth
+        visible: root.eventsShown
+        width: root.calendarWidth
+        height: root.belowMonth
+    }
+
+    TasksPane {
+        id: tasksPane
+        parent: root.verticalEdge ? vFace.tasksSlot : hFace.tasksSlot
+        clock: root
+        visible: root.tasksShown
+        width: root.tasksWidth
         height: root.openHeight
     }
 }

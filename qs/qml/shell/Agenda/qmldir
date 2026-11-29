@@ -1,3 +1,4 @@
 module Agenda
 singleton AgendaService 1.0 AgendaService.qml
-AgendaPane 1.0 AgendaPane.qml
+EventsPane 1.0 EventsPane.qml
+TasksPane 1.0 TasksPane.qml

@@ -13,9 +13,9 @@ Item {
     readonly property real headerShown: clock.headerH * dateReveal
     readonly property real gridShown: clock.gridHeight * clock.openP
     readonly property real accessoryShown: clock.accessoryHeight * clock.accessoryP
-    // What the agenda adds below the month when it is the taller of the two.
-    readonly property real agendaTail: clock.agendaExtra * clock.openP
-    readonly property real tail: headerShown + gridGap + gridShown + agendaTail + accessoryShown
+    // What lies below the month: the day's events, and room for the tasks when theirs is the taller column.
+    readonly property real belowShown: clock.belowMonth * clock.openP
+    readonly property real tail: headerShown + gridGap + gridShown + belowShown + accessoryShown
     readonly property real dateGap: 6 * clock.reveal + 2 * clock.expanded
     readonly property real digitsWidth: digits.implicitWidth
     readonly property real periodWidth: Math.max(ja.implicitWidth, en.implicitWidth)
@@ -32,12 +32,12 @@ Item {
     // Content wider than the row centers on the housing rather than the body, so the body grows by
     // the housing's pad skew; the row is nudged back to hold its resting place as the pads change.
     readonly property real padSkew: Math.abs(housing.padRight - housing.padLeft)
-    // The agenda opens to the right of the month, which moves over by half of it to stay centered with it.
-    readonly property real agendaShift: clock.agendaSpan * clock.openP
-    readonly property real bodyWidth: Math.max(rowSpan, (header.implicitWidth + agendaShift + padSkew) * dateReveal,
+    // The tasks open to the right of the month, which moves over by half of them to stay centered with them.
+    readonly property real tasksShift: clock.tasksSpan * clock.openP
+    readonly property real bodyWidth: Math.max(rowSpan, (header.implicitWidth + tasksShift + padSkew) * dateReveal,
                                                (clock.accessoryWidth + padSkew) * clock.accessoryP)
     readonly property real centerX: (bodyWidth + housing.padRight - housing.padLeft) / 2
-    readonly property real monthX: centerX - agendaShift / 2
+    readonly property real monthX: centerX - tasksShift / 2
     readonly property real bodyHeight: timeBox + dateGap + tail
     readonly property real timeY: (clock.dateAboveTime ? tail + dateGap : 0) + timeLead
     readonly property real rowNudge: ((housing.restLeft - housing.restRight)
@@ -48,7 +48,8 @@ Item {
     readonly property Item leadSlot: leadSlotItem
     readonly property Item accessorySlot: accessorySlotItem
     readonly property Item gridSlot: gridSlotItem
-    readonly property Item agendaSlot: agendaSlotItem
+    readonly property Item eventsSlot: eventsSlotItem
+    readonly property Item tasksSlot: tasksSlotItem
     // The digits themselves, so the housing can tell a press on the time from one on panel gutter.
     readonly property Item timeItem: digits
 
@@ -150,23 +151,34 @@ Item {
             y: face.gridY
         }
 
+        Item {
+            id: eventsSlotItem
+            visible: face.clock.eventsShown
+            width: face.clock.calendarWidth
+            height: face.belowShown
+            clip: true
+            opacity: face.clock.openP * face.clock.calendarFade
+            x: gridSlotItem.x
+            y: face.gridY + face.gridShown
+        }
+
         Rule {
             vertical: true
-            visible: face.clock.agendaShown
-            x: agendaSlotItem.x - face.clock.agendaGap / 2 - width / 2
+            visible: face.clock.tasksShown
+            x: tasksSlotItem.x - face.clock.tasksGap / 2 - width / 2
             y: face.headerY
-            height: agendaSlotItem.height
+            height: tasksSlotItem.height
             opacity: face.clock.openP * face.clock.calendarFade
         }
 
         Item {
-            id: agendaSlotItem
-            visible: face.clock.agendaShown
-            width: face.clock.agendaWidth
-            height: face.headerShown + face.gridGap + face.gridShown + face.agendaTail
+            id: tasksSlotItem
+            visible: face.clock.tasksShown
+            width: face.clock.tasksWidth
+            height: face.headerShown + face.gridGap + face.gridShown + face.belowShown
             clip: true
             opacity: face.clock.openP * face.clock.calendarFade
-            x: face.monthX + Math.max(header.width, face.clock.calendarWidth) / 2 + face.clock.agendaGap
+            x: face.monthX + Math.max(header.width, face.clock.calendarWidth) / 2 + face.clock.tasksGap
             y: face.headerY
         }
 

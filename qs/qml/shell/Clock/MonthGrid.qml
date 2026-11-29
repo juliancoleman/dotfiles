@@ -24,6 +24,8 @@ Item {
     implicitWidth: columns * cell + (columns - 1) * gap
     // The 6 below the weekday row is mirrored by ClockWidget.maxGridHeight, which stays literal with it.
     implicitHeight: weekHeight + 6 + rowSpan * cell + Math.max(0, rowSpan - 1) * gap
+    // The height the month is at, or on its way to, when the number of weeks changes.
+    readonly property real restHeight: weekHeight + 6 + rows * cell + Math.max(0, rows - 1) * gap
     clip: true
 
     property var days: []

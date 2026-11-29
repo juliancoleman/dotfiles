@@ -3,8 +3,7 @@ import ".."
 import "../Common"
 import "../Control"
 
-// The page beside the month: the chosen day's events, then the board's cards. Its heading sits on the
-// same line and rule as the month's. Nothing here is pressed; it is read.
+// Under the month: the chosen day's events. Nothing here is pressed; it is read.
 Item {
     id: pane
 
@@ -15,8 +14,9 @@ Item {
     readonly property real dayEnd: new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime()
     readonly property int lineGap: Theme.px(6)
     readonly property int columnGap: Theme.px(8)
-    // What the page would need to show everything without scrolling; the clock makes room up to a limit.
-    readonly property real fullHeight: clock.monthHeaderH + 6 + page.implicitHeight
+    // The least the clock keeps under the month, the caption and one line; and what the whole day asks for.
+    readonly property real floorHeight: scroller.y + Math.ceil(timeFace.height)
+    readonly property real fullHeight: scroller.y + page.implicitHeight
     // Titles start on one line, the same from day to day: after the widest a time of day or "All day" gets,
     // and further over only on a day that has something longer to say.
     readonly property real timeColumn: {
@@ -47,12 +47,6 @@ Item {
         font.features: ({ "tnum": 1 })
     }
 
-    FontMetrics {
-        id: cardFace
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.textLabel
-    }
-
     // A newly opened calendar and a newly picked day are read from the top.
     onDayChanged: scroller.contentY = 0
     Connections {
@@ -63,37 +57,23 @@ Item {
         }
     }
 
-    // A press on the page is not a press on the clock, which would close the calendar.
+    // A press here is not a press on the clock, which would close the calendar.
     MouseArea {
         anchors.fill: parent
     }
 
-    Item {
+    // The caption names the day, since the day it lists need not be in the month shown.
+    SectionHeader {
+        id: caption
+        y: Theme.px(8)
         width: parent.width
-        height: pane.clock.headerH
-
-        Text {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: pane.clock.dayTitle(pane.day)
-            elide: Text.ElideRight
-            color: Theme.textPrimary
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.textBody
-            font.weight: Theme.fontWeightStrong
-        }
-
-        Rule {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-        }
+        text: I18n.tr("Events")
+        detail: pane.clock.dayTitle(pane.day)
     }
 
     MomentumFlickable {
         id: scroller
-        y: pane.clock.headerH + 6
+        y: caption.y + caption.height + pane.lineGap
         width: parent.width
         height: parent.height - y
         contentWidth: width
@@ -103,12 +83,6 @@ Item {
             id: page
             width: parent.width
             spacing: pane.lineGap
-
-            SectionHeader {
-                visible: AgendaService.hasCalendar
-                width: page.width
-                text: I18n.tr("Events")
-            }
 
             Repeater {
                 model: pane.events
@@ -144,62 +118,12 @@ Item {
             }
 
             Note {
-                visible: AgendaService.hasCalendar && pane.events.length === 0
+                visible: pane.events.length === 0
                 width: page.width
                 horizontalAlignment: Text.AlignLeft
                 topPadding: 0
                 bottomPadding: 0
                 text: I18n.tr("No events")
-            }
-
-            // The caption stands a little off the events above it.
-            Item {
-                visible: tasksHeader.visible && AgendaService.hasCalendar
-                width: page.width
-                height: Theme.px(4) - pane.lineGap
-            }
-
-            SectionHeader {
-                id: tasksHeader
-                visible: AgendaService.tasks.length > 0
-                width: page.width
-                text: I18n.tr("Tasks")
-            }
-
-            Repeater {
-                model: AgendaService.tasks
-
-                Item {
-                    id: card
-                    required property string modelData
-                    width: page.width
-                    implicitHeight: cardTitle.implicitHeight
-
-                    // An open circle, the way an undone thing is marked on paper.
-                    Rectangle {
-                        y: Math.round((cardFace.height - height) / 2)
-                        width: Theme.px(6)
-                        height: width
-                        radius: width / 2
-                        color: Theme.clear
-                        border.width: Theme.line
-                        border.color: Theme.textSecondary
-                    }
-
-                    Text {
-                        id: cardTitle
-                        x: Theme.px(6) + pane.columnGap
-                        width: parent.width - x
-                        text: card.modelData
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        color: Theme.textPrimary
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.textLabel
-                    }
-                }
             }
         }
     }

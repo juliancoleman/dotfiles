@@ -20,7 +20,8 @@ Item {
     readonly property Item leadSlot: leadSlotItem
     readonly property Item accessorySlot: accessorySlotItem
     readonly property Item gridSlot: gridSlotItem
-    readonly property Item agendaSlot: agendaSlotItem
+    readonly property Item eventsSlot: eventsSlotItem
+    readonly property Item tasksSlot: tasksSlotItem
     readonly property Item timeItem: time
 
     visible: clock.verticalEdge
@@ -136,8 +137,8 @@ Item {
         x: face.clock.edge === "right" ? 0 : time.width + face.clock.sideGap
         y: (parent.height - height) / 2
 
-        // The month keeps the side next to the time; the agenda, when there is one, takes the other.
-        readonly property real monthWidth: face.clock.agendaShown ? Math.min(width, face.clock.calendarWidth) : width
+        // The month keeps the side next to the time; the tasks, when there are any, take the other.
+        readonly property real monthWidth: face.clock.tasksShown ? Math.min(width, face.clock.calendarWidth) : width
         readonly property real monthX: face.clock.edge === "right" ? width - monthWidth : 0
 
         Item {
@@ -228,24 +229,35 @@ Item {
             y: face.clock.headerH + 6
         }
 
+        Item {
+            id: eventsSlotItem
+            visible: face.clock.eventsShown
+            width: face.clock.calendarWidth
+            height: face.clock.belowMonth * face.clock.openP
+            clip: true
+            opacity: face.clock.openP * face.clock.calendarFade
+            x: gridSlotItem.x
+            y: gridSlotItem.y + gridSlotItem.height
+        }
+
         Rule {
             vertical: true
-            visible: face.clock.agendaShown
-            x: (face.clock.edge === "right" ? panel.monthX - face.clock.agendaGap / 2
-                : panel.monthWidth + face.clock.agendaGap / 2) - width / 2
+            visible: face.clock.tasksShown
+            x: (face.clock.edge === "right" ? panel.monthX - face.clock.tasksGap / 2
+                : panel.monthWidth + face.clock.tasksGap / 2) - width / 2
             height: parent.height
             opacity: face.clock.openP * face.clock.calendarFade
         }
 
         Item {
-            id: agendaSlotItem
-            visible: face.clock.agendaShown
-            width: face.clock.agendaWidth
+            id: tasksSlotItem
+            visible: face.clock.tasksShown
+            width: face.clock.tasksWidth
             height: parent.height
             clip: true
             opacity: face.clock.openP * face.clock.calendarFade
-            x: face.clock.edge === "right" ? panel.monthX - face.clock.agendaGap - width
-                : panel.monthWidth + face.clock.agendaGap
+            x: face.clock.edge === "right" ? panel.monthX - face.clock.tasksGap - width
+                : panel.monthWidth + face.clock.tasksGap
         }
     }
 }

@@ -61,7 +61,8 @@ Three processes exist:
 - `Calculator` — arithmetic parser for typed expressions; never evaluates input as code.
 
 **`Agenda`**
-- `AgendaService` — what the open calendar lists beside the month (`Agenda/AgendaPane`), each part off
+- `AgendaService` — what the open calendar lists with the month (`Agenda/EventsPane` under it,
+  `Agenda/TasksPane` beside it), each part off
   until the config names it. Events (`agenda.calendar`, `agenda.user`): one CalDAV `calendar-query` REPORT
   for last month through the next twelve, asked with `expand` so the server works out the repeats and the
   shell reads no recurrence rule; asked at start, every ten minutes, and as the calendar opens if the last
@@ -226,15 +227,15 @@ calendar's header line grows from the date's height to a button's as the calenda
   does. Digits set in `latinFontFamily`, so a locale switch doesn't resize numbers. A reading not known yet
   is a dash on the same reel, so it rolls in when it arrives: the weather circle is there from the start
   whenever a place is set (`WeatherService.expected`), and opens once it has a reading.
-- **The month and its agenda.** The open calendar is a month; with an agenda configured, a second column
-  lies beside it across a vertical rule, its heading on the month header's line and rule. It is as tall
-  as what it lists, never shorter than the month and never taller than `ClockWidget.agendaLimit`, past
-  which it scrolls; the month stays at the top of its own column. Along a side bar the month keeps the
-  side next to the time; under a top or bottom bar the agenda is to its right. A day with events carries
-  a dot. A day is then a `HoverButton` (not a Tab stop: the arrow keys turn months): the chosen day wears
-  a ring, today keeps its ink, and the agenda lists the chosen day's events under "Events", then the
-  board's cards under "Tasks". Events lead with their time, cards with an open circle; neither is
-  pressed, so neither is a row. Without an agenda the calendar is drawn as it always was.
+- **The month and its agenda.** The open calendar is a month. A calendar's events go under it, in its
+  own column: an "Events" caption that names the chosen day, then that day's events. A day with events
+  carries a dot, and a day is then a `HoverButton` (not a Tab stop: the arrow keys turn months): the
+  chosen day wears a ring, today keeps its ink. A board's cards go in a second column beside the month
+  across a vertical rule, headed "Tasks" on the month header's line and rule; along a side bar the month
+  keeps the side next to the time, under a top or bottom bar the tasks are to its right. The panel is as
+  tall as the taller column asks, up to `ClockWidget.agendaLimit`, past which that column scrolls; the
+  month never moves. Events lead with their time, cards with an open circle; neither is pressed, so
+  neither is a row. Without an agenda the calendar is drawn as it always was.
 - **Ring readouts.** A live 0..1 reading (meter, usage, battery) may ring its glyph (`Status/StatusArc`);
   never the setpoint its own slider already shows.
 - **Drawn glyphs.** Icons are `StatusGlyph` stroke paths (Lucide), never an icon font.
