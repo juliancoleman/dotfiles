@@ -16,12 +16,14 @@ prev.lib.optionalAttrs prev.stdenv.hostPlatform.isAarch64 {
     prev.stdenv.mkDerivation {
       inherit (upstream) pname version;
       dontUnpack = true;
-      nativeBuildInputs = [ prev.makeWrapper ];
+      nativeBuildInputs = [ prev.makeWrapper prev.imagemagick ];
       installPhase = ''
         runHook preInstall
         mkdir -p $out/share/ledger-live-desktop
         cp -r ${contents}/resources/app.asar ${contents}/resources/app.asar.unpacked $out/share/ledger-live-desktop/
-        install -Dm444 ${contents}/ledger-live-desktop.png $out/share/icons/hicolor/1024x1024/apps/ledger-live-desktop.png
+        # The picture is 1024 pixels, a size the icon theme does not list, so launchers do not find it there.
+        mkdir -p $out/share/icons/hicolor/512x512/apps
+        magick ${contents}/ledger-live-desktop.png -resize 512x512 $out/share/icons/hicolor/512x512/apps/ledger-live-desktop.png
         install -Dm444 ${contents}/ledger-live-desktop.desktop $out/share/applications/ledger-live-desktop.desktop
         sed -i 's|^Exec=.*|Exec=ledger-live-desktop %U|' $out/share/applications/ledger-live-desktop.desktop
         makeWrapper ${prev.electron_43}/bin/electron $out/bin/ledger-live-desktop \
