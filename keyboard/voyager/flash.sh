@@ -5,6 +5,7 @@
 #   ./flash.sh              the firmware build.sh made (~/.cache/zsa-qmk/voyager.bin)
 #   ./flash.sh --original   the Oryx firmware the keyboard had before (original/)
 #   ./flash.sh --which      only ask the keyboard which layout it runs
+#   ./flash.sh --leave      take it out of the bootloader again without writing anything
 set -euo pipefail
 
 here=$(dirname "$(readlink -f "$0")")
@@ -16,9 +17,17 @@ which_layout() { python3 "$here/layout-id.py" 2>/dev/null || echo "no answer"; }
 
 case "${1:-}" in
   --which) echo "the keyboard runs: $(which_layout)"; exit 0 ;;
+  --leave)
+    # Reading a few bytes is the smallest thing the bootloader accepts a "leave" after; nothing is written.
+    scratch=$(mktemp -u)
+    dfu-util -d 3297:0791 -a 0 -s 0x08002000:16:leave -U "$scratch" >/dev/null
+    rm -f "$scratch"
+    sleep 3
+    echo "the keyboard runs: $(which_layout)"
+    exit 0 ;;
   --original) firmware="$here/original/oryx-YlKva-QzXnDn.bin" ;;
   "") firmware="${XDG_CACHE_HOME:-$HOME/.cache}/zsa-qmk/voyager.bin" ;;
-  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
 [ -f "$firmware" ] || { echo "no firmware at $firmware; run ./build.sh first" >&2; exit 1; }
 

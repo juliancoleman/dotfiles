@@ -56,7 +56,8 @@ which is how it came to be plain red.)
    the keyboard what it now runs.
 
 `./flash.sh --original` puts the Oryx firmware back. `./flash.sh --which` asks the keyboard which
-firmware it runs: `dotfiles/voyager` is this one, `YlKva/QzXnDn` the original.
+firmware it runs: `dotfiles/voyager` is this one, `YlKva/QzXnDn` the original. In the bootloader by
+accident? `./flash.sh --leave` takes it out again without writing anything; so does unplugging it.
 
 A bad firmware cannot lock the keyboard out: the bootloader is separate, and the reset button always
 reaches it.
