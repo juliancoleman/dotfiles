@@ -152,13 +152,6 @@ in
       exec = "${open} https://${server}/";
       icon = "network-server";
     };
-    # The OnlyKey app ships no launcher entry of its own.
-    onlykey = {
-      name = "OnlyKey";
-      genericName = "Set up the key's slots";
-      exec = "onlykey";
-      icon = "${pkgs.onlykey}/share/onlykey/icon.png";
-    };
     # The file manager is yazi, in a terminal window; this is also what opens when an app shows a folder.
     # Closing that window should just close it, not ask about the program still running in it.
     files = {
@@ -167,6 +160,14 @@ in
       exec = "ghostty --confirm-close-surface=false -e yazi %f";
       icon = "folder";
       mimeType = [ "inode/directory" ];
+    };
+  } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
+    # The OnlyKey app (Intel machines only, see shared/system.nix) ships no launcher entry of its own.
+    onlykey = {
+      name = "OnlyKey";
+      genericName = "Set up the key's slots";
+      exec = "onlykey";
+      icon = "${pkgs.onlykey}/share/onlykey/icon.png";
     };
   };
   # Written with xdg-mime, so the defaults that apps recorded in the same file stay.
