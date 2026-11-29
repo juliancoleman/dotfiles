@@ -99,12 +99,13 @@ logind `idle` locks.
 
 ## Niri keybinds
 
-`shell.qml` registers three `IpcHandler` targets. Call them with `qs-shell ipc call <target> <function>`:
+`shell.qml` registers four `IpcHandler` targets. Call them with `qs-shell ipc call <target> <function>`:
 
 | Target | Functions |
 | --- | --- |
 | `launcher` | `toggle`, `open`, `close` |
 | `settings` | `toggle` |
+| `calendar` | `toggle` (on the focused output's bar) |
 | `status` | `next`, `previous`, `playPause`, `brightnessUp`, `brightnessDown`, `keyboardBrightnessUp`, `keyboardBrightnessDown`, `doNotDisturb` (toggles it) |
 
 ```kdl
@@ -145,6 +146,10 @@ nor rewritten into the file. Keys and accepted values (defaults from `config/def
 | `clock.springOvershoot` | number 0–4 | `2` | Overshoot for `spring` motion |
 | `launcher.view` | `list` `large` `small` | `large` | Launcher result layout (written by Settings, absent from `default.json`) |
 | `launcher.photos` | `""` or `http(s)://host[:port]` | `""` | Immich library the launcher searches for photos (set by hand; the API key goes in `photos.key` beside this file) |
+| `agenda.calendar` | `""` or the `http(s)://…` URL of a CalDAV calendar collection | `""` | Calendar whose events the open calendar lists beside the month, with a dot on each day that has any (set by hand, with `agenda.user`; the password goes in `calendar.key` beside this file, mode 600). The server must answer a `calendar-query` REPORT with `expand` (Radicale does) |
+| `agenda.user` | string without spaces or `:` | `""` | User to sign in to that calendar as; a login that can only read is enough |
+| `agenda.board` | `""` or a path (`~/…` allowed) | `""` | An Obsidian Kanban board note whose cards the agenda lists under the events |
+| `agenda.lanes` | list of lane names | `["Doing", "Next"]` | Which of the board's lanes are listed, in the board's order |
 | `status.batteryPercentage` | `always` `low` | `low` | When the battery percentage is shown |
 | `notifications.doNotDisturb` | bool | `false` | No peek card, no badge; notifications still queue |
 | `weather.enabled` | bool | `true` | Show the weather circle |

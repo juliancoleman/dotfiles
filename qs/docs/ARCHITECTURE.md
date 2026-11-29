@@ -60,6 +60,17 @@ Three processes exist:
   (`--variable key@… --expand-header`), so the key is never in the shell's memory or on a command line.
 - `Calculator` — arithmetic parser for typed expressions; never evaluates input as code.
 
+**`Agenda`**
+- `AgendaService` — what the open calendar lists beside the month (`Agenda/AgendaPane`), each part off
+  until the config names it. Events (`agenda.calendar`, `agenda.user`): one CalDAV `calendar-query` REPORT
+  for last month through the next twelve, asked with `expand` so the server works out the repeats and the
+  shell reads no recurrence rule; asked at start, every ten minutes, and as the calendar opens if the last
+  answer is over a minute old or failed. It is a `curl` that reads the password from `calendar.key` beside
+  the config file (`--variable key@… --expand-user`). A time written in a named zone is turned into a
+  moment by `date` (`TZ="…"`), since the QML engine knows no zones. Events are filed by day (`days`), which
+  the month grid reads for its dots. Cards (`agenda.board`, `agenda.lanes`): the unticked cards of an
+  Obsidian Kanban note's lanes, read from the file and again whenever it changes.
+
 **`Settings`**
 - `SettingsModel` — every setting's control, `get`/`set` against `ClockConfig`, shared by pages and launcher.
 - `SettingsState` — `toggleRequested(screenName)` for Super+Comma on the focused output.
@@ -117,6 +128,7 @@ Three processes exist:
 | File preview renders | `FilePreview` | `$XDG_RUNTIME_DIR/qs-preview/<md5>.png` (else `/tmp`) |
 | Photo thumbnails and previews | `PhotoSearch` | `$XDG_RUNTIME_DIR/qs-photos/<asset id>.webp`/`.jpg` (else `/tmp`); cleared at logout |
 | Weather alert "already notified" keys | `WeatherAlerts` | `$XDG_CACHE_HOME/qs-weather-alerts.json`, atomic writes |
+| The calendar's events as last answered | `AgendaService` | `$XDG_CACHE_HOME/qs-agenda.json`, atomic writes; shown until the server answers again, so a server that is asleep empties nothing |
 | Fan lease / manual set | `FanControl` ↔ helper | none; the helper's own state dies with the connection |
 | Location on/off | NixOS oneshots | `/var/lib/qs/location-off` marker, read by `LocationServices` |
 
@@ -214,6 +226,13 @@ calendar's header line grows from the date's height to a button's as the calenda
   does. Digits set in `latinFontFamily`, so a locale switch doesn't resize numbers. A reading not known yet
   is a dash on the same reel, so it rolls in when it arrives: the weather circle is there from the start
   whenever a place is set (`WeatherService.expected`), and opens once it has a reading.
+- **The month and its agenda.** The open calendar is a month; with an agenda configured, a second column
+  of the same height lies beside it across a vertical rule, its heading on the month header's line and
+  rule. Along a side bar the month keeps the side next to the time; under a top or bottom bar the agenda
+  is to its right. A day with events carries a dot. A day is then a `HoverButton` (not a Tab stop: the
+  arrow keys turn months): the chosen day wears a ring, today keeps its ink, and the agenda lists the
+  chosen day's events, then the board's cards. Events lead with their time, cards with an open circle;
+  neither is pressed, so neither is a row. Without an agenda the calendar is drawn as it always was.
 - **Ring readouts.** A live 0..1 reading (meter, usage, battery) may ring its glyph (`Status/StatusArc`);
   never the setpoint its own slider already shows.
 - **Drawn glyphs.** Icons are `StatusGlyph` stroke paths (Lucide), never an icon font.
@@ -285,6 +304,10 @@ helper is involved.
 **Location**. `LocationServices` can only `systemctl start qs-location-on/off.service`; the polkit rule in
 `nixos-module.nix` allows exactly those two units for a local, active session.
 
+**Calendar**. The agenda reads a calendar with whatever login `agenda.user` and `calendar.key` give it
+and only ever sends a REPORT, so a read-only login is enough and is what it should be given. Event text
+is drawn as plain text, never interpreted.
+
 ## Checking a change that should not change the look
 
 `tools/paint-check.sh <old> <new>` takes two built shells (`nix build --no-link --print-out-paths .#qs`)
@@ -315,6 +338,9 @@ size, opacity and corner radii. It runs off screen, beside the running shell, on
   `fanControl.devices` names its sensors explicitly.
 - The config file is reloaded on every change but a parse error leaves the previous document in place and
   logs `qs config: <error>`.
+- The agenda knows events from the first of last month to thirteen months on; months outside that show
+  no dots. An event in a zone the system's `date` does not know is read as local time. Tasks (`VTODO`)
+  in the calendar are not listed.
 
 ## Decisions
 

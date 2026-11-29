@@ -117,6 +117,8 @@ Item {
                         x: pane.timeColumn + pane.columnGap
                         width: parent.width - x
                         text: entry.modelData.title !== "" ? entry.modelData.title : I18n.tr("Untitled")
+                        // Somebody else's words: drawn as written, never as markup.
+                        textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
@@ -178,6 +180,7 @@ Item {
                                 x: Theme.px(6) + pane.columnGap
                                 width: parent.width - x
                                 text: card.modelData
+                                textFormat: Text.PlainText
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
