@@ -237,6 +237,8 @@ in
     (obsidian.override {
       commandLineArgs = lib.concatStringsSep " " (lib.filter (flag: flag != "") [ "--password-store=gnome-libsecret" offGpu ]);
     })
+    # Sets up the OnlyKey's slots. Chromium inside (NW.js), so off the card like the others.
+    (offCard onlykey "onlykey")
     openscad
     # Utilities
     wl-clipboard
@@ -245,6 +247,14 @@ in
     slurp
     wf-recorder
   ];
+
+  # ── Hardware keys, wallets, keyboard ──
+  # Only the rules that let the signed-in user's programs talk to the devices: without them the OnlyKey
+  # app, a wallet app or the keyboard flasher cannot see what is plugged in. No wallet app is installed here.
+  hardware.onlykey.enable = true;
+  hardware.ledger.enable = true;
+  hardware.keyboard.zsa.enable = true;
+  services.udev.packages = [ pkgs.trezor-udev-rules ];
 
   # ── Nix settings ──
   nixpkgs.config.allowUnfree = true;
