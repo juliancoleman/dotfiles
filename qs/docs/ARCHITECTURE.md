@@ -281,6 +281,23 @@ helper is involved.
 **Location**. `LocationServices` can only `systemctl start qs-location-on/off.service`; the polkit rule in
 `nixos-module.nix` allows exactly those two units for a local, active session.
 
+## Checking a change that should not change the look
+
+`tools/paint-check.sh <old> <new>` takes two built shells (`nix build --no-link --print-out-paths .#qs`)
+and compares what each would paint: every text, mark, picture and filled or outlined box, with its place,
+size, opacity and corner radii. It runs off screen, beside the running shell, on a copy of the config.
+
+- It walks the control center, notifications and weather on all four edges, as a pill and lent to the
+  notch, through: closed, half arrived, pointer over it, fusing into the notch, 40% open, open, and three
+  control-center pages; plus the launcher and the password prompt. Progress values are set directly, so a
+  part-way state is a frame of the animation.
+- Side by side in one process the two builds share live readings, so that half is exact. The launcher and
+  the prompt take the keyboard and disturb each other, so each build is also run alone and the two
+  listings compared; there a reading that changed between the runs (a count, a percentage) can show as
+  one differing line.
+- It does not see color changes inside pictures, the clock and its calendar, or a notification peeking
+  out; those still need eyes.
+
 ## Known limitations
 
 - Weather is **US‑only**: conditions, hourly/daily forecast and alerts come from `api.weather.gov`;
