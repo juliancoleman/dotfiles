@@ -161,8 +161,7 @@ in
       icon = "folder";
       mimeType = [ "inode/directory" ];
     };
-  } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
-    # The OnlyKey app (Intel machines only, see shared/system.nix) ships no launcher entry of its own.
+    # The OnlyKey app ships no launcher entry of its own.
     onlykey = {
       name = "OnlyKey";
       genericName = "Set up the key's slots";
