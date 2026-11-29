@@ -6,14 +6,19 @@ let
   # logged driver errors (Xid 32) as they started, and the desktop froze twice soon after one did. Empty
   # everywhere else.
   offGpu = lib.optionalString (builtins.elem "nvidia" config.services.xserver.videoDrivers) "--disable-gpu";
-  # A package whose launcher `bin` passes that flag.
-  offCard = pkg: bin:
-    if offGpu == "" then pkg else pkgs.symlinkJoin {
-      name = "${pkg.name}-off-gpu";
+  # A package whose launcher `bin` passes `flags`; the package itself when there are none.
+  withFlags = flags: pkg: bin:
+    if flags == "" then pkg else pkgs.symlinkJoin {
+      name = "${pkg.name}-flagged";
       paths = [ pkg ];
       nativeBuildInputs = [ pkgs.makeWrapper ];
-      postBuild = "wrapProgram $out/bin/${bin} --add-flags ${offGpu}";
+      postBuild = "wrapProgram $out/bin/${bin} --add-flags ${lib.escapeShellArg flags}";
     };
+  offCard = withFlags offGpu;
+  # Trezor Suite's own Electron looks for an X server first and gives up where there is none (the
+  # MacBook), so there it is told to use Wayland.
+  trezorFlags = lib.concatStringsSep " " (lib.filter (flag: flag != "")
+    [ offGpu (lib.optionalString (!config.programs.xwayland.enable) "--ozone-platform=wayland") ]);
 in
 {
   imports = [
@@ -240,7 +245,7 @@ in
     # Sets up the OnlyKey's slots. Chromium inside (NW.js), so off the card like the others.
     (offCard onlykey "onlykey")
     # Wallet apps, Electron both.
-    (offCard trezor-suite "trezor-suite")
+    (withFlags trezorFlags trezor-suite "trezor-suite")
     openscad
     # Utilities
     wl-clipboard
