@@ -239,6 +239,8 @@ in
     })
     # Sets up the OnlyKey's slots. Chromium inside (NW.js), so off the card like the others.
     (offCard onlykey "onlykey")
+    # Wallet apps, Electron both.
+    (offCard trezor-suite "trezor-suite")
     openscad
     # Utilities
     wl-clipboard
@@ -246,15 +248,28 @@ in
     grim
     slurp
     wf-recorder
-  ];
+  ]
+  # Ledger publishes its app for Intel machines only.
+  ++ lib.optional pkgs.stdenv.hostPlatform.isx86_64 (offCard pkgs.ledger-live-desktop "ledger-live-desktop");
 
   # ── Hardware keys, wallets, keyboard ──
-  # Only the rules that let the signed-in user's programs talk to the devices: without them the OnlyKey
-  # app, a wallet app or the keyboard flasher cannot see what is plugged in. No wallet app is installed here.
+  # The rules that let the signed-in user's programs talk to the devices: without them the OnlyKey app,
+  # a wallet app or the keyboard flasher cannot see what is plugged in.
   hardware.onlykey.enable = true;
   hardware.ledger.enable = true;
   hardware.keyboard.zsa.enable = true;
   services.udev.packages = [ pkgs.trezor-udev-rules ];
+
+  # Brave installs the Phantom wallet extension by its store ID, the one phantom.com/download links to,
+  # so a look-alike cannot be picked by mistake. It can be switched off in the browser; removed, it returns.
+  # (`enable` writes browser policy files only; it installs no browser.)
+  programs.chromium = {
+    enable = true;
+    extraOpts.ExtensionSettings.bfnaelmomeimhlpmgjnjophhpkkoljpa = {
+      installation_mode = "normal_installed";
+      update_url = "https://clients2.google.com/service/update2/crx";
+    };
+  };
 
   # ── Nix settings ──
   nixpkgs.config.allowUnfree = true;

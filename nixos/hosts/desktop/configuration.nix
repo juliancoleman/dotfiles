@@ -132,8 +132,10 @@ in
             fi
             log="$dir/vram-$day.log"
             gpu=$(nvidia-smi --query-gpu=memory.used,memory.total,temperature.gpu,utilization.gpu,power.draw --format=csv,noheader,nounits 2>/dev/null | tr -d ' ')
-            procs=$(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader,nounits 2>/dev/null | while IFS=', ' read -r pid mem; do
-              printf '%s=%s ' "$(cat "/proc/$pid/comm" 2>/dev/null || echo gone)" "$mem"
+            # The table at the foot of nvidia-smi, not --query-compute-apps: that one leaves out programs
+            # that only draw (the compositor, the terminal, the shell, most games).
+            procs=$(nvidia-smi 2>/dev/null | awk '/Processes:/{p=1} p && /MiB \|$/ {print $5, $(NF-1)}' | while read -r pid mem; do
+              printf '%s=%s ' "$(cat "/proc/$pid/comm" 2>/dev/null || echo gone)" "''${mem%MiB}"
             done)
             ram=$(awk '/MemAvailable/{printf "%d", $2/1024}' /proc/meminfo)
             printf '%s gpu[used,total,temp,util,watts]=%s ram_avail_mb=%s | %s\n' "$(date '+%F %T')" "$gpu" "$ram" "$procs" >> "$log"
