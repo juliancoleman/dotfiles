@@ -218,13 +218,12 @@ in
       mimeType = [ "inode/directory" ];
     };
     # Text opens in Neovim, in a terminal window: what a file manager, a browser or the shell hands a text
-    # file to. Not listed in the launcher, where Neovim already is.
+    # file to. Also Neovim's place in the launcher, which lists no terminal apps.
     editor = {
       name = "Neovim";
       genericName = "Text editor";
       exec = "ghostty -e nvim %F";
       icon = "nvim";
-      noDisplay = true;
       mimeType = textTypes;
     };
     # The OnlyKey app ships no launcher entry of its own.

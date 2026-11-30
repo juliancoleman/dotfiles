@@ -11,8 +11,9 @@ no user daemon.
 - Wayland with the [Niri](https://github.com/YaLTeR/niri) compositor (the shell uses `niri` on `PATH` and
   the Niri keybinds below).
 - [Quickshell](https://quickshell.outfoxxed.me/) 0.3.x (the Home Manager module installs `pkgs.quickshell`).
-- NixOS + Home Manager for the packaged install. The `qs-shell` wrapper also expects `curl`, `fd`, `nmcli`,
-  `pdftoppm`, `wl-copy`, `systemctl`, `xdg-open`, `matugen` on `PATH`; `nix/package.nix` provides them.
+- NixOS + Home Manager for the packaged install. The `qs-shell` wrapper also expects `curl`, `fd`, `file`,
+  `nmcli`, `pdftoppm`, `pdfinfo`, `wl-copy`, `systemctl`, `xdg-open`, `xdg-mime`, `matugen` on `PATH`;
+  `nix/package.nix` provides them. Terminal apps and text files open in `ghostty`.
 
 ## Install (flake)
 

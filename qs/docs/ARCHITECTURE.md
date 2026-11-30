@@ -47,8 +47,9 @@ Three processes exist:
   processes are merged into apps by union: same scope (except the shell's own, which also holds what the
   launcher started before it used scopes), same session (except the one niri shares with everything it
   spawns), and parent to child. The group holding the shell is left out. X11 windows, which niri reports
-  under xwayland-satellite's pid, are matched by app id. `AppSearch.launch` starts apps through
-  `systemd-run --user --scope` in `app-qs-<escaped desktop id>-<random>.scope` so later groupings are exact.
+  under xwayland-satellite's pid, are matched by app id. `Opener.start` (what `AppSearch.launch` uses)
+  starts apps through `systemd-run --user --scope` in `app-qs-<escaped desktop id>-<random>.scope` so later
+  groupings are exact.
 
 **`Launcher`**
 - `LauncherState` — open/closed and which output (`screenName`) the launcher is on.
@@ -58,6 +59,20 @@ Three processes exist:
   search (`personIds`), the remaining words go to `/api/search/smart`, a name alone to `/api/search/metadata`.
   Every request is a `curl` that reads the API key from `photos.key` beside the config file
   (`--variable key@… --expand-header`), so the key is never in the shell's memory or on a command line.
+- `Opener` — what a chosen file, folder or link is handed to: the desktop entry `xdg-mime` names for its
+  type, started in a scope like any app (`start`), with two rules of its own. A file in an Obsidian vault
+  (`~/.config/obsidian/obsidian.json`) that Obsidian shows without a plugin goes to Obsidian by
+  `obsidian://open?path=`; a text file whose type has no default goes where `text/plain` goes, so every
+  source file reaches the editor. Then `Common/AppWindows` goes to the window: niri gives the focus to
+  nothing that asks for it, and a window rule may open a window on a workspace out of view, so the shell
+  tells niri to focus the window that appears (asked for some six seconds), or the app's last used one
+  when it took the request into a window it already had. A terminal app is always a new window.
+  A clicked notification raises its app the same way (`NotificationRow.activate`).
+- `FilePreview` — the pane beside the results: two `PreviewFace`s, one fading in over the other as the
+  selection changes. A face is a stage of fixed size (image, a PDF's first page, the head of a text file,
+  a photo's thumbnail under its larger rendition, an icon) over a title and at most five labelled facts,
+  for every kind of result. Facts a file must be asked for (`stat`, `file`, `pdfinfo`, `wc`) are a dash
+  until they arrive, so no row appears late.
 - `Calculator` — arithmetic parser for typed expressions; never evaluates input as code.
 
 **`Agenda`**
@@ -126,7 +141,7 @@ Three processes exist:
 | Per-screen panel state (calendar, control center, notes, weather open) | each `ClockBar` instance | none |
 | Launcher open + screen | `LauncherState` | none |
 | Launcher app usage counts | `AppSearch` | `$XDG_CACHE_HOME/qs-launcher.json` (else `~/.cache/`) |
-| File preview renders | `FilePreview` | `$XDG_RUNTIME_DIR/qs-preview/<md5>.png` (else `/tmp`) |
+| File preview renders | `PreviewFace` | `$XDG_RUNTIME_DIR/qs-preview/<md5>.png` (else `/tmp`) |
 | Photo thumbnails and previews | `PhotoSearch` | `$XDG_RUNTIME_DIR/qs-photos/<asset id>.webp`/`.jpg` (else `/tmp`); cleared at logout |
 | Weather alert "already notified" keys | `WeatherAlerts` | `$XDG_CACHE_HOME/qs-weather-alerts.json`, atomic writes |
 | The calendar's events as last answered | `AgendaService` | `$XDG_CACHE_HOME/qs-agenda.json`, atomic writes; shown until the server answers again, so a server that is asleep empties nothing |
@@ -206,7 +221,10 @@ calendar's header line grows from the date's height to a button's as the calenda
   `Control/MomentumFlickable` and the launcher's grid use). A mouse wheel moves `Theme.px(120)` per notch,
   glided; a touchpad moves with the fingers and coasts when they lift. The two are told apart by the
   event's scroll phase: Qt on Wayland reports a wheel notch with a 15-pixel delta as well, so the pixel
-  delta alone cannot tell them apart, and a wheel taken for fingers crawls.
+  delta alone cannot tell them apart, and a wheel taken for fingers crawls. Positions are counted from
+  the view's `originY`, which a grid moves when it is laid out again around what it shows. An edge with
+  more beyond it fades over `Theme.scrollFade` (the view is drawn through a mask while it can scroll);
+  at either end of the list that edge is whole.
 - **A control-center page is one declaration.** `Control/ControlPage { panel; name; title; <content> }`
   inside `ControlCenter`: it shows while `page` is its `name`, and the panel reads its height and header
   title from whichever page is showing (`currentPage`). Adding a page is that block plus a tile that sets
