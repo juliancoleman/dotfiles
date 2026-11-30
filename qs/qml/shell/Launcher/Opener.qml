@@ -68,9 +68,12 @@ Singleton {
         resolve.running = true
     }
 
-    // Starts a desktop entry's app with something to open, in a scope of its own like any app the launcher
-    // starts (Control/RunningApps). A terminal app opens in the terminal.
+    // Starts a desktop entry's app, with something to open or (`target` empty) by itself, in a scope of its
+    // own (Control/RunningApps), and goes to the window that results. A terminal app opens in the terminal:
+    // that is always a new window, so no terminal already open is taken for it.
     function start(entry, target) {
+        const program = entry.command.length > 0 ? String(entry.command[0]) : ""
+        const hosted = entry.runInTerminal || program.slice(program.lastIndexOf("/") + 1) === terminal
         const context = {
             command: ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--slice=app.slice",
                 "--unit=" + RunningApps.scopeName(entry.id), "--"]
@@ -79,6 +82,7 @@ Singleton {
         if (entry.workingDirectory)
             context.workingDirectory = entry.workingDirectory
         Quickshell.execDetached(context)
+        AppWindows.follow(hosted ? [terminal] : AppWindows.namesFor(entry), !hosted)
     }
 
     Process {
@@ -90,7 +94,6 @@ Singleton {
                 const entry = id !== "" ? DesktopEntries.byId(id) : null
                 if (entry) {
                     root.start(entry, resolve.asked.target)
-                    AppWindows.raise(AppWindows.namesFor(entry))
                 } else {
                     // Nothing the shell knows how to start: left to the system.
                     Quickshell.execDetached(["xdg-open", resolve.asked.target])
