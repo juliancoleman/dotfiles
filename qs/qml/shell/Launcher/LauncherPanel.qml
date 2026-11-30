@@ -202,6 +202,40 @@ Item {
                 width: root.listW
                 height: parent.height
 
+                // The pointer selects what it is moved onto. A pointer at rest selects nothing: results that
+                // arrive or scroll under it would otherwise take the selection, and with it the preview and
+                // what Enter opens. So the first sighting of the pointer only notes where it is.
+                HoverHandler {
+                    id: pointer
+                    property point seen: Qt.point(-1, -1)
+
+                    onHoveredChanged: {
+                        if (!hovered)
+                            seen = Qt.point(-1, -1)
+                    }
+                    onPointChanged: {
+                        const at = point.position
+                        if (!hovered || at.x === seen.x && at.y === seen.y)
+                            return
+                        const first = seen.x < 0
+                        seen = at
+                        if (first)
+                            return
+                        if (answer.visible && at.y >= answer.y && at.y < answer.y + answer.height) {
+                            root.calcFocused = true
+                            return
+                        }
+                        const inGrid = grid.mapFromItem(listArea, at.x, at.y)
+                        if (inGrid.x < 0 || inGrid.y < 0 || inGrid.x >= grid.width || inGrid.y >= grid.height)
+                            return
+                        const index = grid.indexAt(inGrid.x + grid.contentX, inGrid.y + grid.contentY)
+                        if (index >= 0) {
+                            grid.currentIndex = index
+                            root.calcFocused = false
+                        }
+                    }
+                }
+
                 Item {
                     id: field
                     x: Theme.panelPad
@@ -360,7 +394,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: root.calcFocused = true
+                        // Hovering selects the answer through `pointer`, which knows a moved pointer from a resting one.
                         onClicked: root.copyResult()
                     }
                 }
@@ -634,10 +668,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onPositionChanged: {
-                                grid.currentIndex = cell.index
-                                root.calcFocused = false
-                            }
+                            // Hovering selects through `pointer`; here it only lifts the cell.
                             onClicked: root.launch(cell.modelData)
                         }
                     }
