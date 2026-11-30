@@ -135,7 +135,12 @@ Item {
     onQueryChanged: calcFocused = true
     onFileTermChanged: FileSearch.search(fileTerm)
     onPhotoTermChanged: PhotoSearch.search(photoTerm)
-    onResultsChanged: grid.currentIndex = 0
+    // Whether the selection was chosen (arrowed or pointed to) rather than merely being the first result.
+    property bool picked: false
+    onResultsChanged: {
+        grid.currentIndex = 0
+        picked = false
+    }
 
     onShownChanged: {
         openEase.aim(shown ? 1 : 0)
@@ -144,6 +149,7 @@ Item {
             PhotoSearch.warm()
             input.text = ""
             grid.currentIndex = 0
+            picked = false
             grid.positionViewAtBeginning()
             refocus()
         } else {
@@ -231,6 +237,7 @@ Item {
                         const index = grid.indexAt(inGrid.x + grid.contentX, inGrid.y + grid.contentY)
                         if (index >= 0) {
                             grid.currentIndex = index
+                            root.picked = true
                             root.calcFocused = false
                         }
                     }
@@ -298,6 +305,9 @@ Item {
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                 if (root.calcSelected)
                                     root.copyResult()
+                                // Nothing typed and nothing chosen: Enter asks for nothing, so it only closes.
+                                else if (root.query === "" && !root.picked)
+                                    LauncherState.close()
                                 else
                                     root.launch(root.selected)
                             } else if (event.key === Qt.Key_Down) {
@@ -519,6 +529,11 @@ Item {
                     highlightMoveDuration: 0
                     currentIndex: 0
                     keyNavigationEnabled: false
+                    // Arrowing off the first result is choosing one.
+                    onCurrentIndexChanged: {
+                        if (currentIndex > 0)
+                            root.picked = true
+                    }
 
                     // The same wheel and touchpad behaviour as every other list.
                     WheelScroll {

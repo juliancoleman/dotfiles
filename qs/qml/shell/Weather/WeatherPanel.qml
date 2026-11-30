@@ -143,6 +143,16 @@ Item {
         }
     }
 
+    // A panel opened again is read from the top: once it has closed, out of sight, it goes back there.
+    readonly property bool shut: openProgress <= 0.001
+    onShutChanged: {
+        if (shut) {
+            scroller.scroller.glide.stop()
+            scroller.cancelFlick()
+            scroller.contentY = 0
+        }
+    }
+
     MomentumFlickable {
         id: scroller
         x: root.pad
