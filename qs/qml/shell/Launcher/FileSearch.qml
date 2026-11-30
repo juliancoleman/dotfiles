@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../Common"
 
 // Files and folders in the home folder whose names contain the query, via fd: hidden and gitignored paths stay out.
 // Names that start with the query rank first, then those with it at a word's start; shallower paths break ties.
@@ -42,6 +43,44 @@ Singleton {
         if (texts.includes(file.ext) || file.ext === "")
             return "text"
         return "other"
+    }
+
+    // What a text file is written in, where its ending says: names of formats and languages, the same in
+    // every locale.
+    readonly property var written: ({
+        md: "Markdown", markdown: "Markdown", json: "JSON", nix: "Nix", qml: "QML", js: "JavaScript",
+        ts: "TypeScript", tsx: "TypeScript", jsx: "JavaScript", py: "Python", rs: "Rust", sh: "Shell",
+        fish: "Fish", toml: "TOML", yaml: "YAML", yml: "YAML", csv: "CSV", c: "C", h: "C", cpp: "C++",
+        hpp: "C++", go: "Go", html: "HTML", css: "CSS", kdl: "KDL", lua: "Lua", xml: "XML", rb: "Ruby",
+        java: "Java", kt: "Kotlin", swift: "Swift", sql: "SQL", tex: "TeX", org: "Org"
+    })
+    readonly property var families: ({
+        "Video": ["mp4", "mkv", "mov", "webm", "avi", "m4v"],
+        "Audio": ["mp3", "flac", "wav", "ogg", "m4a", "opus"],
+        "Archive": ["zip", "tar", "gz", "xz", "zst", "bz2", "7z", "rar"],
+        "Document": ["docx", "doc", "odt", "rtf", "epub"],
+        "Spreadsheet": ["xlsx", "xls", "ods"],
+        "Presentation": ["pptx", "ppt", "odp"]
+    })
+
+    // What a file is, in words: "PNG image", "Markdown text", "Spreadsheet (XLSX)", "Folder".
+    function kindName(file) {
+        const ending = file.ext.toUpperCase()
+        switch (kindOf(file)) {
+        case "folder":
+            return I18n.tr("Folder")
+        case "image":
+            return I18n.tr("%1 image").arg(ending)
+        case "pdf":
+            return I18n.tr("PDF document")
+        case "text":
+            return written[file.ext] ? I18n.tr("%1 text").arg(written[file.ext]) : I18n.tr("Text")
+        }
+        for (const family in families) {
+            if (families[family].includes(file.ext))
+                return I18n.tr(family) + " (" + ending + ")"
+        }
+        return ending !== "" ? I18n.tr("%1 file").arg(ending) : I18n.tr("File")
     }
 
     function icon(file) {

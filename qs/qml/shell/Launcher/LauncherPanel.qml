@@ -11,7 +11,7 @@ import "../Status"
 // "/" to files and photos, and ">" to settings; choosing a setting opens the control center at its section.
 // Without a prefix, apps come first, then files, then settings, then photos once the query reads as a
 // description. Math answers above them all, and Enter copies it. While files or photos are among the results,
-// a pane beside them previews the selection.
+// a pane beside them shows the selection, whatever kind it is. What is chosen opens in its app, brought forward.
 Item {
     id: root
 
@@ -113,7 +113,7 @@ Item {
         if (item.kind === "app")
             AppSearch.launch(item.entry)
         else if (item.kind === "file")
-            Quickshell.execDetached(["xdg-open", item.file.path])
+            Opener.openFile(item.file)
         else if (item.kind === "photo")
             PhotoSearch.open(item.photo)
         else
@@ -193,6 +193,7 @@ Item {
                 visible: root.showPreview || body.width > root.listW + 1
                 opacity: Math.max(0, (body.width - root.listW) / root.previewW)
                 item: root.selected
+                motion: root.motion
             }
 
             Item {

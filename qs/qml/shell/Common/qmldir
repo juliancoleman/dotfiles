@@ -2,6 +2,7 @@ module Common
 singleton Theme 1.0 Theme.qml
 PageLayer 1.0 PageLayer.qml
 singleton FocusedOutput 1.0 FocusedOutput.qml
+singleton AppWindows 1.0 AppWindows.qml
 singleton I18n 1.0 I18n.qml
 Tween 1.0 Tween.qml
 Rule 1.0 Rule.qml

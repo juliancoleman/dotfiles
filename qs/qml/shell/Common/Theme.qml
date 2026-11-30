@@ -206,6 +206,8 @@ QtObject {
     readonly property int panelHeaderInset: px(4)
     // Between a panel's header row and its content.
     readonly property int panelHeaderGap: px(2)
+    // How far a list fades toward an edge that has more beyond it (Common/WheelScroll).
+    readonly property int scrollFade: px(22)
     readonly property int periodGap: px(4)
     readonly property int buttonIconSize: px(16)
     readonly property int stackGap: px(3)

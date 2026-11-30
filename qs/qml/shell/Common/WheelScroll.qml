@@ -1,11 +1,14 @@
 import QtQuick
+import QtQuick.Effects
 
-// Wheel and touchpad scrolling for a Flickable, the same in every list of the shell. Declare it inside the
-// Flickable (a ListView or a GridView is one) and name that Flickable as `view`.
+// Scrolling for a Flickable, the same in every list of the shell. Declare it inside the Flickable (a
+// ListView or a GridView is one) and name that Flickable as `view`.
 // - A mouse wheel moves one fixed step per notch, glided. Wayland also reports a notch as a 15-pixel
 //   delta; taken as a finger's movement, a wheel crawls.
 // - A touchpad moves with the fingers. Wayland touchpads report no kinetic phase, so Qt would stop dead
 //   when they lift; the speed is tracked and handed to flick() once the deltas stop arriving.
+// - An edge with more beyond it fades out instead of cutting a line in half, and comes back whole when the
+//   list is scrolled to that end.
 WheelHandler {
     id: handler
 
@@ -20,14 +23,24 @@ WheelHandler {
     property real lastWheel: 0
     // Where a wheel's glide is headed.
     property real aim: 0
-    readonly property real position: horizontal ? view.contentX : view.contentY
+    // Where the content starts. A grid that is laid out again around what it shows (another cell size, say)
+    // keeps its place by moving this rather than by starting over from zero.
+    readonly property real start: horizontal ? view.originX : view.originY
+    // How far in the view is scrolled, and how far it can be.
+    readonly property real position: (horizontal ? view.contentX : view.contentY) - start
     readonly property real limit: Math.max(0, horizontal ? view.contentWidth - view.width : view.contentHeight - view.height)
+    // How much of an edge's fade is on: none at that end of the list, all of it once a fade's length is
+    // hidden beyond it.
+    readonly property real fade: Theme.scrollFade
+    readonly property real fadeBefore: Math.max(0, Math.min(1, position / fade))
+    readonly property real fadeAfter: Math.max(0, Math.min(1, (limit - position) / fade))
+    readonly property bool fades: limit > 0.5
 
     target: null
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
     function place(to) {
-        const next = Math.max(0, Math.min(limit, to))
+        const next = start + Math.max(0, Math.min(limit, to))
         if (horizontal)
             view.contentX = next
         else
@@ -46,8 +59,8 @@ WheelHandler {
                 place(aim)
                 return
             }
-            glide.from = position
-            glide.to = aim
+            glide.from = start + position
+            glide.to = start + aim
             glide.start()
             return
         }
@@ -75,6 +88,16 @@ WheelHandler {
                sideways ? event.pixelDelta.x : event.pixelDelta.y, fingers)
     }
 
+    // The view is drawn through a mask only while it has somewhere to scroll.
+    onFadesChanged: veil()
+    Component.onCompleted: veil()
+
+    function veil() {
+        view.layer.effect = fades ? mask : null
+        view.layer.smooth = true
+        view.layer.enabled = fades
+    }
+
     property NumberAnimation glide: NumberAnimation {
         target: handler.view
         property: handler.horizontal ? "contentX" : "contentY"
@@ -92,6 +115,40 @@ WheelHandler {
                     handler.view.flick(0, -handler.velocity)
             }
             handler.velocity = 0
+        }
+    }
+
+    property Component mask: Component {
+        MultiEffect {
+            id: effect
+            readonly property real span: handler.horizontal ? width : height
+            // A fade never takes more than a third of a short list.
+            readonly property real reach: span > 0 ? Math.min(1 / 3, handler.fade / span) : 0
+
+            maskEnabled: true
+            maskSource: stencil
+            // The stencil's alpha is how much shows, from none to all.
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
+
+            Item {
+                id: stencil
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+                layer.smooth: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        orientation: handler.horizontal ? Gradient.Horizontal : Gradient.Vertical
+                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 1 - handler.fadeBefore) }
+                        GradientStop { position: effect.reach; color: "black" }
+                        GradientStop { position: 1 - effect.reach; color: "black" }
+                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 1 - handler.fadeAfter) }
+                    }
+                }
+            }
         }
     }
 }

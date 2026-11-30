@@ -110,15 +110,40 @@ Singleton {
     function describe(asset) {
         const exif = asset.exifInfo || {}
         const thumbPath = cacheDir + "/" + asset.id + ".webp"
+        const make = String(exif.make || "").trim()
+        const model = String(exif.model || "").trim()
         return {
             id: asset.id,
             name: asset.originalFileName || "",
             when: asset.localDateTime || asset.fileCreatedAt || "",
             place: [exif.city, exif.state].filter(part => !!part).join(", ") || exif.country || "",
             video: asset.type === "VIDEO",
+            // "Apple iPhone 15" once, not "Apple Apple iPhone 15".
+            camera: model.toLowerCase().startsWith(make.toLowerCase()) ? model : (make + " " + model).trim(),
+            width: Number(exif.exifImageWidth) || 0,
+            height: Number(exif.exifImageHeight) || 0,
+            bytes: Number(exif.fileSizeInByte) || 0,
+            length: asset.type === "VIDEO" ? lengthText(asset.duration) : "",
             thumbPath: thumbPath,
             thumb: "file://" + thumbPath
         }
+    }
+
+    // "0:01:12.34500" is a video's length; read as "1:12".
+    function lengthText(duration) {
+        const parts = String(duration || "").split(":").map(part => Math.floor(Number(part)))
+        if (parts.length !== 3 || parts.some(part => !isFinite(part)) || parts[0] + parts[1] + parts[2] === 0)
+            return ""
+        const pad = n => (n < 10 ? "0" : "") + n
+        return parts[0] > 0 ? parts[0] + ":" + pad(parts[1]) + ":" + pad(parts[2]) : parts[1] + ":" + pad(parts[2])
+    }
+
+    // The camera's time of day from the same local reading as `dayText`.
+    function timeText(photo) {
+        const parts = photo.when.slice(11, 16).split(":").map(Number)
+        if (parts.length !== 2 || parts.some(part => !isFinite(part)))
+            return ""
+        return I18n.timeOfDay(parts[0], parts[1], ClockConfig.use24Hour, true)
     }
 
     // "2015-06-14T10:22:33.000Z" is the camera's local time; only its date is read.
@@ -131,7 +156,7 @@ Singleton {
     }
 
     function open(photo) {
-        Quickshell.execDetached(["xdg-open", server + "/photos/" + photo.id])
+        Opener.open(server + "/photos/" + photo.id, false)
     }
 
     // curl up to the request itself: quiet, failing on HTTP errors, with the key read from its file.
@@ -211,9 +236,14 @@ Singleton {
         })
     }
 
+    // Where a photo's larger rendition is kept once fetched.
+    function previewPath(photo) {
+        return cacheDir + "/" + photo.id + ".jpg"
+    }
+
     // The larger rendition for the preview pane; `done` gets its file URL, or "" when it couldn't be fetched.
     function preview(photo, done) {
-        const path = cacheDir + "/" + photo.id + ".jpg"
+        const path = previewPath(photo)
         download([{ url: server + "/api/assets/" + photo.id + "/thumbnail?size=preview", path: path }],
                  ok => done(ok ? "file://" + path : ""))
     }

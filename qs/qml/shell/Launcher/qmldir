@@ -3,6 +3,8 @@ singleton AppSearch 1.0 AppSearch.qml
 singleton Calculator 1.0 Calculator.qml
 singleton FileSearch 1.0 FileSearch.qml
 singleton LauncherState 1.0 LauncherState.qml
+singleton Opener 1.0 Opener.qml
 singleton PhotoSearch 1.0 PhotoSearch.qml
 FilePreview 1.0 FilePreview.qml
+PreviewFace 1.0 PreviewFace.qml
 LauncherPanel 1.0 LauncherPanel.qml

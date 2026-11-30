@@ -34,9 +34,19 @@ Item {
     Keys.onSpacePressed: activate()
     Keys.onDeletePressed: NotificationService.dismiss(notificationId)
 
+    // Acting on a notification goes to the app it came from: the app is told (it shows the conversation),
+    // and its window is brought forward, which the app cannot do for itself.
     function activate() {
+        if (!handle)
+            return
+        // Read first: acting on a notification may end it.
+        const id = String(handle.desktopEntry || "")
+        const name = String(handle.appName || "")
+        const entry = (id !== "" ? DesktopEntries.byId(id) : null)
+            || (name !== "" ? DesktopEntries.heuristicLookup(name) : null)
         if (hasDefault)
             NotificationService.invoke(notificationId, "default")
+        AppWindows.raise([id, name].concat(AppWindows.namesFor(entry)))
     }
 
     Rule {

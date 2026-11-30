@@ -8,6 +8,17 @@ let
   server = "macbook-pro.local";
   homeCa = ../hosts/macbook/home-ca.crt;
   open = "${pkgs.xdg-utils}/bin/xdg-open";
+  # What opens in the editor. The shell sends any other text it can read there too (Launcher/Opener).
+  textTypes = [
+    "text/plain" "text/markdown" "text/csv" "text/tab-separated-values" "text/calendar" "text/x-log"
+    "text/x-nix" "text/x-qml" "text/x-python" "text/x-python3" "text/rust" "text/x-go" "text/x-lua"
+    "text/x-csrc" "text/x-chdr" "text/x-c++src" "text/x-c++hdr" "text/x-java" "text/x-kotlin" "text/x-ruby"
+    "text/javascript" "application/javascript" "application/typescript" "text/css" "text/x-scss"
+    "text/x-patch" "text/x-diff" "text/x-tex" "text/x-makefile" "text/x-cmake" "text/x-readme"
+    "text/x-shellscript" "application/x-shellscript" "application/x-fishscript"
+    "application/json" "application/toml" "application/yaml" "application/x-yaml" "application/xml" "text/xml"
+    "application/sql" "application/x-desktop" "application/x-kdl"
+  ];
   # Scheduled agent runs written as notes in the vault; see automations.sh.
   automations = pkgs.writeShellApplication {
     name = "automations";
@@ -206,6 +217,16 @@ in
       icon = "folder";
       mimeType = [ "inode/directory" ];
     };
+    # Text opens in Neovim, in a terminal window: what a file manager, a browser or the shell hands a text
+    # file to. Not listed in the launcher, where Neovim already is.
+    editor = {
+      name = "Neovim";
+      genericName = "Text editor";
+      exec = "ghostty -e nvim %F";
+      icon = "nvim";
+      noDisplay = true;
+      mimeType = textTypes;
+    };
     # The OnlyKey app ships no launcher entry of its own.
     onlykey = {
       name = "OnlyKey";
@@ -215,8 +236,9 @@ in
     };
   };
   # Written with xdg-mime, so the defaults that apps recorded in the same file stay.
-  home.activation.foldersOpenInYazi = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  home.activation.defaultApps = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     ${pkgs.xdg-utils}/bin/xdg-mime default files.desktop inode/directory
+    ${pkgs.xdg-utils}/bin/xdg-mime default editor.desktop ${lib.concatStringsSep " " textTypes}
   '';
   # `g n` in yazi goes to the NAS, as `g h` goes home.
   xdg.configFile."yazi/keymap.toml".text = ''
