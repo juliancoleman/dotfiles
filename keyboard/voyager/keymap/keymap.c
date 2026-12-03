@@ -47,12 +47,18 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   ),
 };
 
-// The lights are the typing heatmap, set at every start. The keyboard remembers its light effect across
-// power cycles, and with a "next effect" key on the old layout one stray press had left it on plain red.
-// There is no such key any more, and whatever is remembered no longer matters.
+// The lights are the typing heatmap. The keyboard remembers its light effect, and with a "next effect" key
+// on the old layout one stray press had left it on plain red. Setting the heatmap at start was not enough:
+// the board reads the remembered effect again whenever the link to the right half drops and comes back
+// (zsa/voyager/matrix.c calls rgb_matrix_init), and was red again. So the heatmap is what it remembers:
+// written once, at the first start that finds something else there. No key changes the effect any more.
 void keyboard_post_init_user(void) {
-  rgb_matrix_enable_noeeprom();
-  rgb_matrix_mode_noeeprom(RGB_MATRIX_TYPING_HEATMAP);
+  if (!rgb_matrix_is_enabled()) {
+    rgb_matrix_enable();
+  }
+  if (rgb_matrix_get_mode() != RGB_MATRIX_TYPING_HEATMAP) {
+    rgb_matrix_mode(RGB_MATRIX_TYPING_HEATMAP);
+  }
 }
 
 // Chordal hold treats a hold with a key of the same hand as a tap, which is right for the home row and

@@ -43,9 +43,10 @@ Boot                                               Prev  Play  Next
 - **DND** sends F19, which the session binds to the shell's Do Not Disturb.
 - **Boot** puts the keyboard into its bootloader for flashing. It needs two hands on purpose.
 
-The lights are the typing heatmap, set every time the keyboard starts; there is no key to change the
-effect. (The Oryx layout had one at Esc+Enter, and the keyboard remembers the effect across power cycles,
-which is how it came to be plain red.)
+The lights are the typing heatmap; there is no key to change the effect. The keyboard remembers its
+effect (the Oryx layout had a key for it at Esc+Enter, which is how it came to be plain red), and reads
+that memory again whenever the link between the halves drops and comes back. So the firmware writes the
+heatmap into that memory at the first start that finds anything else there.
 
 ## Changing it
 
