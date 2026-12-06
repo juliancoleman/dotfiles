@@ -111,41 +111,6 @@ in
   home-manager.users.julian = { pkgs, lib, config, ... }: {
     home.packages = [ pkgs.whatsapp-electron ];
 
-    # What holds the graphics card, a line every 20 s, flushed to disk so the last lines survive a freeze:
-    # the record to read after one (~/.local/state/gpu-log/vram-<day>.log). Thirty days are kept.
-    systemd.user.services.gpu-vram-log = {
-      Unit.Description = "Video-memory log";
-      Install.WantedBy = [ "default.target" ];
-      Service = {
-        Restart = "on-failure";
-        RestartSec = 30;
-        ExecStart = pkgs.writeShellScript "gpu-vram-log" ''
-          PATH=/run/current-system/sw/bin
-          dir="$HOME/.local/state/gpu-log"
-          mkdir -p "$dir"
-          day=""
-          while :; do
-            today=$(date +%F)
-            if [ "$today" != "$day" ]; then
-              day=$today
-              find "$dir" -name 'vram-*.log' -mtime +30 -delete
-            fi
-            log="$dir/vram-$day.log"
-            gpu=$(nvidia-smi --query-gpu=memory.used,memory.total,temperature.gpu,utilization.gpu,power.draw --format=csv,noheader,nounits 2>/dev/null | tr -d ' ')
-            # The table at the foot of nvidia-smi, not --query-compute-apps: that one leaves out programs
-            # that only draw (the compositor, the terminal, the shell, most games).
-            procs=$(nvidia-smi 2>/dev/null | awk '/Processes:/{p=1} p && /MiB \|$/ {print $5, $(NF-1)}' | while read -r pid mem; do
-              printf '%s=%s ' "$(cat "/proc/$pid/comm" 2>/dev/null || echo gone)" "''${mem%MiB}"
-            done)
-            ram=$(awk '/MemAvailable/{printf "%d", $2/1024}' /proc/meminfo)
-            printf '%s gpu[used,total,temp,util,watts]=%s ram_avail_mb=%s | %s\n' "$(date '+%F %T')" "$gpu" "$ram" "$procs" >> "$log"
-            sync "$log"
-            sleep 20
-          done
-        '';
-      };
-    };
-
     # Official Signal AppImage — self-updating; avoids stale nixpkgs auth failures. x86_64 only.
     home.activation.installSignalAppImage = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       set -eu
