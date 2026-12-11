@@ -18,6 +18,11 @@ Singleton {
     // What the file held when last read or written; a rewrite happens only when this differs.
     property string written: ""
     readonly property int suspendDelay: 10 * 60
+    // A laptop running with its lid closed is docked to a display (logind suspends a lid closed any other
+    // way). Asleep it could only be woken by opening it, since a USB keyboard does not wake it: so idle
+    // turns the screen off there and goes no further.
+    readonly property string suspendUnlessClosed: "busctl get-property org.freedesktop.login1"
+        + " /org/freedesktop/login1 org.freedesktop.login1.Manager LidClosed | grep -q true || systemctl suspend"
 
     readonly property string wanted: {
         const timeout = ClockConfig.screenOffMinutes * 60
@@ -30,7 +35,7 @@ Singleton {
         if (battery.available)
             text += "\nlistener {\n"
                 + "    timeout = " + (timeout + suspendDelay) + "\n"
-                + "    on-timeout = systemctl suspend\n"
+                + "    on-timeout = " + suspendUnlessClosed + "\n"
                 + "}\n"
         return text
     }
