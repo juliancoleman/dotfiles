@@ -18,11 +18,14 @@ Singleton {
     // What the file held when last read or written; a rewrite happens only when this differs.
     property string written: ""
     readonly property int suspendDelay: 10 * 60
-    // A laptop running with its lid closed is docked to a display (logind suspends a lid closed any other
-    // way). Asleep it could only be woken by opening it, since a USB keyboard does not wake it: so idle
-    // turns the screen off there and goes no further.
+    // A laptop that runs with its lid closed while on power is docked or serving, by choice (logind's
+    // HandleLidSwitchDocked and HandleLidSwitchExternalPower). Asleep it could only be woken by opening it,
+    // since a USB keyboard does not wake it: so idle turns the screen off there and goes no further. Closed
+    // on battery it still sleeps. (No "$" or backslash in the command: hypridle's config has its own use
+    // for them.)
     readonly property string suspendUnlessClosed: "busctl get-property org.freedesktop.login1"
-        + " /org/freedesktop/login1 org.freedesktop.login1.Manager LidClosed | grep -q true || systemctl suspend"
+        + " /org/freedesktop/login1 org.freedesktop.login1.Manager LidClosed OnExternalPower"
+        + " | xargs | grep -q 'b true b true' || systemctl suspend"
 
     readonly property string wanted: {
         const timeout = ClockConfig.screenOffMinutes * 60

@@ -55,6 +55,12 @@
   # reads it from outside the flake, which is why this host builds with --impure.
   hardware.asahi.enable = true;
 
+  # ── Lid ──
+  # Closed while on power, the laptop keeps running: it is the home server, and a display on a cable
+  # is what it is closed for. logind's own rule covers a second display (HandleLidSwitchDocked, "ignore"
+  # by default); this covers the rest of the time on power. Closed on battery it sleeps, as before.
+  services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
+
   # ── Battery: hold at 80%, top up to 100% once a week ──
   # The SMC limit is 80 or 100. Every 7 days the limit lifts to 100 until the
   # SMC reports the battery full, which stamps the week and drops back to 80.
