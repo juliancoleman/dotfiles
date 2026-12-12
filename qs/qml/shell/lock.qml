@@ -61,6 +61,8 @@ ShellRoot {
             visible: false
             source: Matugen.wallpaper !== "" ? "file://" + Matugen.wallpaper : ""
             sourceSize.width: Math.ceil(modelData.width * modelData.devicePixelRatio)
+            // As the face asks for it: how it is to be fitted is part of what Qt remembers a decoding by.
+            fillMode: Image.PreserveAspectCrop
             asynchronous: true
         }
     }
