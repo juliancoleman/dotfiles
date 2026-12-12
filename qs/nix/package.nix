@@ -38,9 +38,10 @@ stdenvNoCC.mkDerivation {
 
     mkdir -p "$out/share/qs/config" "$out/bin"
     cp -R qml/shell "$out/share/qs/shell"
-    # The lock screen's shaders, baked into what Qt loads (GLSL for OpenGL and OpenGL ES).
+    # The lock screen's shaders, baked into what Qt loads: GLSL for OpenGL and for OpenGL ES 2, the ES
+    # version Qt's own vertex shader is in (a fragment shader in another ES version would not link with it).
     for shader in qml/shell/Lock/*.frag; do
-      qsb --glsl "300 es,120,150" -o "$out/share/qs/shell/Lock/$(basename "$shader").qsb" "$shader"
+      qsb --glsl "100 es,120,150" -o "$out/share/qs/shell/Lock/$(basename "$shader").qsb" "$shader"
     done
     install -m 0444 config/default.json "$out/share/qs/config/default.json"
 
