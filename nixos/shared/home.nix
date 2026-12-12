@@ -3,7 +3,6 @@ let
   wallpaper = ../niri/wallpapers/tj-holowaychuk-mist-over-banff-ave.jpg;
   # The session's helper scripts, on PATH under the names niri/config.kdl binds.
   script = name: pkgs.writeScriptBin "niri-${name}" (builtins.readFile (../niri + "/${name}.sh"));
-  lock = script "lock";
   # The machine that hosts the home services, and its one-site certificate authority.
   server = "macbook-pro.local";
   homeCa = ../hosts/macbook/home-ca.crt;
@@ -287,21 +286,14 @@ in
   ];
 
   # ── Niri compositor config ────────────────────────────────────
-  xdg.configFile = {
-    "niri/config.kdl".source = ../niri/config.kdl;
-    "hypr/hyprlock.conf".text =
-      builtins.replaceStrings [ "@wallpaper@" ] [ "${wallpaper}" ] (builtins.readFile ../niri/hyprlock.conf);
-  };
+  xdg.configFile."niri/config.kdl".source = ../niri/config.kdl;
 
   # ── Shell ─────────────────────────────────────────────────────
-  # Quickshell bar and wallpaper. hypridle runs as a user service; the shell's Display settings pick when
-  # the screen locks and turns off.
+  # Quickshell bar and wallpaper, and its lock screen and idle timer (qs-lock, a user service): the shell's
+  # Display settings pick when the screen locks and turns off.
   programs.qs = {
     enable = true;
     inherit wallpaper;
-    idle = {
-      enable = true;
-      lockCommand = "${lock}/bin/niri-lock";
-    };
+    lock.enable = true;
   };
 }

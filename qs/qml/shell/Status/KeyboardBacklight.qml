@@ -122,8 +122,8 @@ Singleton {
         respectInhibitors: false
     }
 
-    // The same wait, inhibitors included, as the listener Idle gives hypridle to turn the screen off: the keys
-    // go dark with it, whatever their own timeout.
+    // The same wait, inhibitors included, as the lock's idle timer (Lock/LockIdle) uses to turn the screen off:
+    // the keys go dark with it, whatever their own timeout.
     IdleWatch {
         id: screenOff
         watching: root.available && Idle.installed

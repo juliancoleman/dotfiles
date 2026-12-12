@@ -24,8 +24,12 @@ Singleton {
         return dark ? entry.dark : entry.light
     }
 
+    // Whether this process runs matugen. The lock screen (lock.qml) turns it off: it shows what the shell
+    // generated, and follows the cache when the shell generates again.
+    property bool generates: true
+
     function regenerate() {
-        if (!generator.running)
+        if (generates && !generator.running)
             generator.running = true
     }
 
@@ -66,6 +70,8 @@ Singleton {
         path: root.cachePath
         printErrors: false
         atomicWrites: true
-        onLoaded: if (!root.roles) root.accept(text(), false)
+        watchChanges: !root.generates
+        onFileChanged: reload()
+        onLoaded: if (!root.roles || !root.generates) root.accept(text(), false)
     }
 }

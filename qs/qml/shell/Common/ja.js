@@ -232,6 +232,16 @@ var strings = {
     "Git password": "Gitパスワード",
     "Username": "ユーザ名",
 
+    // Lock screen
+    "Good morning": "おはようございます",
+    "Good afternoon": "こんにちは",
+    "Good evening": "こんばんは",
+    "Welcome back": "おかえりなさい",
+    "Logged in as %1": "%1 としてログイン中",
+    "Unlock": "ロック解除",
+    "Too many tries": "試行回数が多すぎます",
+    "Could not check the password": "パスワードを確認できませんでした",
+
     // Settings
     "Theme": "テーマ",
     "Locale": "言語",

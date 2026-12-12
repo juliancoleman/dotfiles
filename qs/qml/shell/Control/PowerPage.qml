@@ -3,8 +3,9 @@ import Quickshell
 import "../Common"
 import "../Status"
 
-// Lock and Sleep act at once; Sleep locks the screen first. Restart and Shut Down, set apart below them,
-// ask for a second click since open work goes with them; until then the armed action fills danger.
+// Lock and Sleep act at once; the session locks before the computer sleeps (the lock's own doing, see
+// lock.qml). Restart and Shut Down, set apart below them, ask for a second click since open work goes with
+// them; until then the armed action fills danger.
 Item {
     id: page
 
@@ -17,8 +18,6 @@ Item {
     implicitHeight: content.implicitHeight
 
     onActiveChanged: armed = ""
-
-    readonly property string lockCommand: "pidof hyprlock >/dev/null || exec hyprlock"
 
     readonly property var gentle: [
         { id: "lock", icon: "lock", title: I18n.tr("Lock") },
@@ -38,10 +37,10 @@ Item {
         acted()
         switch (action.id) {
         case "lock":
-            Quickshell.execDetached(["sh", "-c", lockCommand])
+            Quickshell.execDetached(["loginctl", "lock-session"])
             break
         case "sleep":
-            Quickshell.execDetached(["sh", "-c", "(" + lockCommand + ") & sleep 1; exec systemctl suspend"])
+            Quickshell.execDetached(["systemctl", "suspend"])
             break
         case "restart":
             Quickshell.execDetached(["systemctl", "reboot"])

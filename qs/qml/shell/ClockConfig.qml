@@ -57,7 +57,7 @@ Singleton {
     // Refresh rate per output (niri's connector name) in mHz, as niri reports it: { "eDP-1": 60000 }.
     // Outputs not listed keep whatever niri chose.
     property var refreshRates: ({})
-    // Idle minutes before the screen locks and turns off (Idle writes them into hypridle's listeners).
+    // Idle minutes before the screen locks and turns off (Lock/LockIdle, in the lock's process, acts on them).
     property int screenOffMinutes: 5
     // The keyboard backlight (KeyboardBacklight): how bright the keys are when lit, whether they wait for low
     // light, and the seconds without input before they go dark (0 for never).

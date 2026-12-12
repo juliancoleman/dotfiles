@@ -8,6 +8,8 @@
   curl,
   fd,
   file,
+  findutils,
+  glib,
   gnugrep,
   iproute2,
   matugen,
@@ -40,6 +42,12 @@ stdenvNoCC.mkDerivation {
       --add-flags "-p $out/share/qs/shell" \
       --prefix QT_PLUGIN_PATH : ${qt6.qtimageformats}/${qt6.qtbase.qtPluginPrefix} \
       --suffix PATH : ${lib.makeBinPath [ bash coreutils curl fd file gnugrep iproute2 matugen networkmanager niri pipewire poppler-utils systemd wl-clipboard xdg-utils meter-helper ]}
+
+    # The lock screen and idle timer: the same tree, started at lock.qml, as its own process.
+    makeWrapper ${lib.getExe quickshell} "$out/bin/qs-lock" \
+      --add-flags "-p $out/share/qs/shell/lock.qml" \
+      --prefix QT_PLUGIN_PATH : ${qt6.qtimageformats}/${qt6.qtbase.qtPluginPrefix} \
+      --suffix PATH : ${lib.makeBinPath [ bash coreutils findutils glib gnugrep niri systemd ]}
 
     runHook postInstall
   '';

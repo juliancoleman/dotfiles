@@ -10,7 +10,7 @@ set -u
 BASE=$1; NEW=$2
 D=$(mktemp -d "${TMPDIR:-/var/tmp}/qs-paint.XXXXXX")
 mkdir -p "$D/t" "$D/cfg"
-cp ~/.config/qs/config.json "$D/cfg/"; cp ~/.config/qs/hypridle.conf "$D/cfg/" 2>/dev/null
+cp ~/.config/qs/config.json "$D/cfg/"
 QS=$(dirname "$(readlink -f /proc/$(pgrep -o quickshell)/exe)")/quickshell
 cat > "$D/t/shell.qml" <<EOF
 import QtQuick
@@ -140,7 +140,7 @@ ShellRoot {
     }
 }
 EOF
-QS_SECURE_SOCKET="$D/secure.sock" QS_CONFIG_FILE="$D/cfg/config.json" QS_IDLE_FILE="$D/cfg/hypridle.conf" XDG_CACHE_HOME="$D/cache" QT_QPA_PLATFORM=offscreen timeout 240 "$QS" -p "$D/t" > "$D/t.log" 2>&1
+QS_SECURE_SOCKET="$D/secure.sock" QS_CONFIG_FILE="$D/cfg/config.json" XDG_CACHE_HOME="$D/cache" QT_QPA_PLATFORM=offscreen timeout 240 "$QS" -p "$D/t" > "$D/t.log" 2>&1
 echo "exit=$?"
 if [ -n "${DUMPFILE:-}" ]; then sed -E 's/\x1b\[[0-9;]*m//g' "$D/t.log" | grep -o 'DUMP .*' | sort > "$DUMPFILE"; fi
 sed -E 's/\x1b\[[0-9;]*m//g; s|/nix/store/[a-z0-9]{32}-||g' "$D/t.log" | grep -E 'TEST|ERROR|TypeError|ReferenceError|caused by|is not a type|Cannot assign|Unable|non-existent|equired' | sed -E 's/^.*(TEST )/\1/' | cut -c1-520

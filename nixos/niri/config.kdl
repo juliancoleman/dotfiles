@@ -87,7 +87,7 @@ workspace "ws2"
 workspace "ws3"
 workspace "ws4"
 
-// swaybg and hypridle start as supervised systemd user services; niri launches Quickshell itself.
+// swaybg and the lock screen (qs-lock) start as supervised systemd user services; niri launches Quickshell itself.
 spawn-at-startup "udiskie" "--notify" "--auto-mount"
 spawn-at-startup "qs-shell"
 
@@ -107,7 +107,7 @@ binds {
     Super+Return { spawn "ghostty"; }
     Super+Space { spawn "qs-shell" "ipc" "call" "launcher" "toggle"; }
     Super+Comma { spawn "qs-shell" "ipc" "call" "settings" "toggle"; }
-    Super+Alt+L { spawn "niri-lock"; }
+    Super+Alt+L { spawn "loginctl" "lock-session"; }
     Super+U { spawn "niri-open-usb"; }
     Super+Q { close-window; }
     Super+Shift+E { quit; }

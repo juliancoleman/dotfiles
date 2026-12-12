@@ -101,6 +101,11 @@ in
 
     locationServices.enable = mkEnableOption "GeoClue location services with a system-wide on/off switch in the shell";
 
+    lock.enable = mkEnableOption ''
+      what the shell's lock screen (Home Manager's `programs.qs.lock`) needs from the system: the PAM
+      service `qs-lock` its password check runs against, and a unit that has every session lock before the
+      computer sleeps'';
+
     fanControl = {
       enable = mkEnableOption "manual fan control from the shell through a fail-safe root helper";
 
@@ -177,6 +182,35 @@ in
         source = cfg.wallpaper;
       };
     }
+
+    (mkIf cfg.lock.enable {
+      security.pam.services.qs-lock = { };
+
+      # Sleep waits for this: every session is asked to lock (logind's Lock signal, which qs-lock hears), and
+      # each graphical one is given up to three seconds to report that it is (LockedHint, which the
+      # compositor sets once the lock holds). So the lid, the Sleep button and idle sleep all wake to a lock.
+      systemd.services.qs-lock-before-sleep = {
+        description = "Lock every session before sleep";
+        before = [ "sleep.target" ];
+        wantedBy = [ "sleep.target" ];
+        path = [ pkgs.systemd pkgs.coreutils pkgs.gawk ];
+        serviceConfig.Type = "oneshot";
+        script = ''
+          loginctl lock-sessions
+          for try in $(seq 30); do
+            waiting=no
+            for session in $(loginctl list-sessions --no-legend | awk '{ print $1 }'); do
+              [ "$(loginctl show-session "$session" -p Type --value)" = wayland ] || continue
+              [ "$(loginctl show-session "$session" -p Class --value)" = user ] || continue
+              [ "$(loginctl show-session "$session" -p LockedHint --value)" = yes ] || waiting=yes
+            done
+            [ "$waiting" = no ] && exit 0
+            sleep 0.1
+          done
+          exit 0
+        '';
+      };
+    })
 
     (mkIf cfg.locationServices.enable {
       services.geoclue2 = {

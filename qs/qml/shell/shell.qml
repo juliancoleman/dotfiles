@@ -13,13 +13,12 @@ ShellRoot {
     // Asked for by `qs-shell ipc call calendar toggle`; the bar on that output answers.
     signal calendarRequested(string screenName)
 
-    // Work that goes on with no panel open: saved refresh rates go back on, the screen and the keyboard
-    // backlights follow the light sensor, and hypridle's listeners follow the screen-off setting.
+    // Work that goes on with no panel open: saved refresh rates go back on, and the screen and the keyboard
+    // backlights follow the light sensor.
     Component.onCompleted: {
         Displays.refresh()
         AutoBrightness.discover()
         KeyboardBacklight.discover()
-        Idle.sync()
     }
 
     Variants {
