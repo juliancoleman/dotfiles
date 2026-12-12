@@ -145,15 +145,17 @@ These processes exist:
   during a check is queued. From the fifth refusal in a row each further one must be waited out (10 s
   doubling to five minutes); only a right password clears the count.
 - `LockSurface` — one screen's face, a poster drawn in units of a 720th of the screen's height: the wallpaper
-  printed in two of the theme's inks (`duotone.frag`), the time at the left margin as panes of frosted
-  glass (`pane.frag`, over that part of the wallpaper only), and at the right margin, with its last line on
-  the minutes' line, the date on a rule, a greeting by the hour, the entry and whose session it is. The
-  entry has no box; a soft shadow of the page color keeps it readable.
+  printed dark in two of the theme's inks (`duotone.frag`), the time at the left margin as panes of frosted
+  glass (`pane.frag`, over that part of the wallpaper only) with the date over it, and at the right margin,
+  with its last line on the minutes' line, a greeting by the hour, the entry and whose session it is.
+  Nothing has a box; a soft shadow of the page color keeps the writing readable. The lock has one look:
+  its process sets `Theme.nightOnly`, so it is in the Night inks whatever `theme.appearance` says.
 - `LockClock` — the time on `Clock/DigitTicker`s at display size (outlines, a slower roll): the hour over
   the minutes, the minutes in `today`.
 - `duotone.frag`, `pane.frag` — the two fragment shaders, baked to `.qsb` by `nix/package.nix` (`qsb` from
   qtshadertools) and by `tools/lock-preview.sh`. The glass is flat: only a few pixels at a numeral's edge
-  lean, which bends what shows through, lights the side toward the top left and darkens the other.
+  lean, which bends what shows through, lights the side toward the top left a little and darkens the other.
+  Its outline is a slightly blurred copy of the numeral cut at half, which rounds the corners.
 - `LockIdle` — `IdleWatch`es: lock and monitors off at `display.screenOff`, `systemctl suspend` ten minutes
   later when a laptop battery exists (not with the lid closed on external power), monitors off after a
   minute while locked. logind `idle` block inhibitors are asked for when the time is up and every minute
