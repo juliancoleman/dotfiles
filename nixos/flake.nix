@@ -55,5 +55,18 @@
       system = "aarch64-linux";
       modules = [ ./hosts/macbook/configuration.nix ./hosts/macbook/usbc-display.nix ];
     };
+    # TEMPORARY: the two above, able to restart with nobody at the laptop (hosts/macbook/unattended.nix).
+    nixosConfigurations.macbook-pro-unattended = mkHost {
+      system = "aarch64-linux";
+      modules = [ ./hosts/macbook/configuration.nix ./hosts/macbook/unattended.nix ];
+    };
+    nixosConfigurations.macbook-pro-usbc-unattended = mkHost {
+      system = "aarch64-linux";
+      modules = [
+        ./hosts/macbook/configuration.nix
+        ./hosts/macbook/usbc-display.nix
+        ./hosts/macbook/unattended.nix
+      ];
+    };
   };
 }
