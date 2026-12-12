@@ -8,6 +8,8 @@ Flickable {
 
     // A sideways scroller takes a touchpad's horizontal swipe, and a mouse wheel since it has no other axis.
     property bool horizontal: false
+    // How much larger than its own size the list is shown (see WheelScroll).
+    property real magnification: 1
     readonly property alias scroller: scroller
 
     clip: true
@@ -20,5 +22,6 @@ Flickable {
         id: scroller
         view: root
         horizontal: root.horizontal
+        magnification: root.magnification
     }
 }

@@ -78,6 +78,7 @@ Item {
         height: parent.height - y
         contentWidth: width
         contentHeight: page.implicitHeight
+        magnification: pane.clock.openZoom
 
         Column {
             id: page
