@@ -154,18 +154,6 @@ Item {
         }
     }
 
-    // The foot of the poster goes toward the page, so the entry reads over a picture that is light there.
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: Math.round(parent.height * 0.5)
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.clear }
-            GradientStop { position: 1; color: Qt.alpha(Theme.surface, 0.6) }
-        }
-    }
-
     MouseArea {
         anchors.fill: parent
         onPressed: surface.refocus()
@@ -252,194 +240,226 @@ Item {
         }
     }
 
-    // The entry, at the right margin with its last line on the minutes' line.
-    Column {
-        id: entry
+    // The foot of the poster goes toward the page, glass and all, so the entry reads over a picture that is
+    // light there.
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Math.round(parent.height * 0.5)
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.clear }
+            GradientStop { position: 1; color: Qt.alpha(Theme.surface, 0.6) }
+        }
+    }
+
+    // The entry, at the right margin with its last line on the minutes' line. It stands on the picture with
+    // no box: a soft shadow of the page color under the writing is what keeps it readable over snow or sky.
+    // The shadow is cast from a picture of the entry, taken at the size it is shown, so the writing in it
+    // stays sharp.
+    Item {
+        id: entryBox
+        width: Math.ceil(entry.width * surface.entryScale)
+        height: Math.ceil(entry.height * surface.entryScale)
         x: surface.width - surface.margin - width
         y: surface.minuteLine - height
-        width: Theme.px(288)
-        spacing: Theme.px(6)
-        scale: surface.entryScale
-        transformOrigin: Item.BottomRight
-
-        Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignRight
-            text: surface.dateText
-            color: Theme.textPrimary
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.textStrong
-            renderType: Text.CurveRendering
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Theme.surface
+            shadowOpacity: 0.7
+            shadowBlur: 0.8
+            blurMax: 32
+            shadowVerticalOffset: 0
+            autoPaddingEnabled: true
         }
 
-        Rule {
-            width: parent.width
-            color: Theme.stroke
-        }
-
-        Item {
-            width: parent.width
-            height: Theme.px(4)
-        }
-
-        Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignRight
-            text: surface.greeting
-            color: Theme.textPrimary
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.textDisplay
-            font.weight: Theme.fontWeightStrong
-            renderType: Text.CurveRendering
-        }
-
-        // Always the same height, so the entry does not move when there is something to say. A refusal is
-        // written on a danger fill, which reads over any picture.
-        Item {
-            width: parent.width
-            height: Math.ceil(statusMetrics.height) + Theme.px(6)
-
-            Rectangle {
-                anchors.right: parent.right
-                visible: surface.alert
-                width: statusText.width + Theme.px(16)
-                height: parent.height
-                radius: height / 2
-                color: Theme.danger
-            }
+        Column {
+            id: entry
+            width: Theme.px(288)
+            spacing: Theme.px(6)
+            scale: surface.entryScale
+            transformOrigin: Item.TopLeft
 
             Text {
-                id: statusText
-                anchors.right: parent.right
-                anchors.rightMargin: surface.alert ? Theme.px(8) : 0
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, parent.width - Theme.px(16))
-                elide: Text.ElideRight
-                text: surface.status
-                color: surface.alert ? Theme.dangerInk : Theme.textSecondary
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.textLabel
-                renderType: Text.CurveRendering
-                Accessible.role: Accessible.AlertMessage
-                Accessible.name: text
-            }
-
-            FontMetrics {
-                id: statusMetrics
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.textLabel
-            }
-        }
-
-        Item {
-            id: field
-            x: surface.shake
-            width: parent.width
-            height: Theme.px(34)
-
-            Field {
-                anchors.fill: parent
-                focused: input.activeFocus
-                motion: surface.motion
-            }
-
-            StatusGlyph {
-                id: leader
-                anchors.left: parent.left
-                anchors.leftMargin: Theme.px(2)
-                anchors.verticalCenter: parent.verticalCenter
-                width: Theme.px(13)
-                height: Theme.px(13)
-                icon: "lock"
-                ink: Theme.textSecondary
-            }
-
-            Text {
-                anchors.fill: input
-                visible: input.text.length === 0
-                verticalAlignment: Text.AlignVCenter
-                text: I18n.tr("Password")
-                color: Theme.textSecondary
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.textBody
-                renderType: Text.CurveRendering
-            }
-
-            // Writable during a check as well: what is typed then is the next entry.
-            TextInput {
-                id: input
-                anchors.left: leader.right
-                anchors.right: go.left
-                anchors.leftMargin: Theme.px(7)
-                anchors.rightMargin: Theme.px(8)
-                anchors.verticalCenter: parent.verticalCenter
-                height: parent.height - Theme.px(8)
-                verticalAlignment: TextInput.AlignVCenter
-                focus: true
-                echoMode: TextInput.Password
-                passwordCharacter: "•"
-                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-                maximumLength: 1024
-                selectByMouse: false
-                clip: true
+                width: parent.width
+                horizontalAlignment: Text.AlignRight
+                text: surface.dateText
                 color: Theme.textPrimary
-                selectionColor: Theme.today
-                selectedTextColor: Theme.todayInk
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.textBody
-                renderType: TextInput.CurveRendering
-                Accessible.role: Accessible.EditableText
-                Accessible.name: I18n.tr("Password")
-                Accessible.passwordEdit: true
-                onTextChanged: surface.context.text = text
-                Keys.onReturnPressed: surface.context.submit()
-                Keys.onEnterPressed: surface.context.submit()
-                Keys.onEscapePressed: event => {
-                    surface.context.text = ""
-                    event.accepted = true
+                font.pixelSize: Theme.textStrong
+                renderType: Text.CurveRendering
+            }
+
+            Rule {
+                width: parent.width
+                color: Theme.stroke
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.px(4)
+            }
+
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignRight
+                text: surface.greeting
+                color: Theme.textPrimary
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.textDisplay
+                font.weight: Theme.fontWeightStrong
+                renderType: Text.CurveRendering
+            }
+
+            // Always the same height, so the entry does not move when there is something to say. A refusal is
+            // written on a danger fill, which reads over any picture.
+            Item {
+                width: parent.width
+                height: Math.ceil(statusMetrics.height) + Theme.px(6)
+
+                Rectangle {
+                    anchors.right: parent.right
+                    visible: surface.alert
+                    width: statusText.width + Theme.px(16)
+                    height: parent.height
+                    radius: height / 2
+                    color: Theme.danger
+                }
+
+                Text {
+                    id: statusText
+                    anchors.right: parent.right
+                    anchors.rightMargin: surface.alert ? Theme.px(8) : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, parent.width - Theme.px(16))
+                    elide: Text.ElideRight
+                    text: surface.status
+                    color: surface.alert ? Theme.dangerInk : Theme.textSecondary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.textLabel
+                    renderType: Text.CurveRendering
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: text
+                }
+
+                FontMetrics {
+                    id: statusMetrics
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.textLabel
                 }
             }
 
-            // The prompt's submit: an ink disc once there is something to send. Enter in the field submits,
-            // so this takes no focus.
-            HoverButton {
-                id: go
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: Theme.buttonSize
-                height: Theme.buttonSize
-                motion: surface.motion
-                round: true
-                on: surface.ready
-                outlined: true
-                enabled: surface.ready
-                focusable: false
-                label: I18n.tr("Unlock")
-                opacity: surface.context.checking ? 0.45 + 0.55 * pulse.value : 1
-                onActivated: {
-                    surface.context.submit()
-                    surface.refocus()
+            Item {
+                id: field
+                x: surface.shake
+                width: parent.width
+                height: Theme.px(34)
+
+                Field {
+                    anchors.fill: parent
+                    focused: input.activeFocus
+                    motion: surface.motion
                 }
 
                 StatusGlyph {
-                    anchors.centerIn: parent
-                    width: Theme.px(14)
-                    height: Theme.px(14)
-                    icon: "chevron-right"
-                    ink: surface.ready ? Theme.todayInk : Theme.textSecondary
+                    id: leader
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.px(2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.px(13)
+                    height: Theme.px(13)
+                    icon: "lock"
+                    ink: Theme.textSecondary
+                }
+
+                Text {
+                    anchors.fill: input
+                    visible: input.text.length === 0
+                    verticalAlignment: Text.AlignVCenter
+                    text: I18n.tr("Password")
+                    color: Theme.textSecondary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.textBody
+                    renderType: Text.CurveRendering
+                }
+
+                // Writable during a check as well: what is typed then is the next entry.
+                TextInput {
+                    id: input
+                    anchors.left: leader.right
+                    anchors.right: go.left
+                    anchors.leftMargin: Theme.px(7)
+                    anchors.rightMargin: Theme.px(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: parent.height - Theme.px(8)
+                    verticalAlignment: TextInput.AlignVCenter
+                    focus: true
+                    echoMode: TextInput.Password
+                    passwordCharacter: "•"
+                    inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                    maximumLength: 1024
+                    selectByMouse: false
+                    clip: true
+                    color: Theme.textPrimary
+                    selectionColor: Theme.today
+                    selectedTextColor: Theme.todayInk
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.textBody
+                    renderType: TextInput.CurveRendering
+                    Accessible.role: Accessible.EditableText
+                    Accessible.name: I18n.tr("Password")
+                    Accessible.passwordEdit: true
+                    onTextChanged: surface.context.text = text
+                    Keys.onReturnPressed: surface.context.submit()
+                    Keys.onEnterPressed: surface.context.submit()
+                    Keys.onEscapePressed: event => {
+                        surface.context.text = ""
+                        event.accepted = true
+                    }
+                }
+
+                // The prompt's submit: an ink disc once there is something to send. Enter in the field submits,
+                // so this takes no focus.
+                HoverButton {
+                    id: go
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.buttonSize
+                    height: Theme.buttonSize
+                    motion: surface.motion
+                    round: true
+                    on: surface.ready
+                    outlined: true
+                    enabled: surface.ready
+                    focusable: false
+                    label: I18n.tr("Unlock")
+                    opacity: surface.context.checking ? 0.45 + 0.55 * pulse.value : 1
+                    onActivated: {
+                        surface.context.submit()
+                        surface.refocus()
+                    }
+
+                    StatusGlyph {
+                        anchors.centerIn: parent
+                        width: Theme.px(14)
+                        height: Theme.px(14)
+                        icon: "chevron-right"
+                        ink: surface.ready ? Theme.todayInk : Theme.textSecondary
+                    }
                 }
             }
-        }
 
-        Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignRight
-            elide: Text.ElideMiddle
-            text: I18n.tr("Logged in as %1").arg(surface.context.user)
-            color: Theme.textSecondary
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.textLabel
-            renderType: Text.CurveRendering
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideMiddle
+                text: I18n.tr("Logged in as %1").arg(surface.context.user)
+                color: Theme.textSecondary
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.textLabel
+                renderType: Text.CurveRendering
+            }
         }
     }
 }
