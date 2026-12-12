@@ -30,6 +30,8 @@ stdenvNoCC.mkDerivation {
   src = lib.cleanSource ../.;
 
   nativeBuildInputs = [ makeWrapper qt6.qtshadertools ];
+  # qtshadertools brings Qt's build hook with it; the two programs are wrapped by hand below.
+  dontWrapQtApps = true;
 
   installPhase = ''
     runHook preInstall
