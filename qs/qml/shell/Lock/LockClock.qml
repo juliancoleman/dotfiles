@@ -4,23 +4,28 @@ import ".."
 import "../Clock"
 import "../Common"
 
-// The lock screen's time: the bar's reel digits at display size, so a minute rolls over here the way it
-// does there. Follows the clock settings (12 or 24 hours, the AM/PM mark and which side it sits on).
+// The lock screen's time, set as on a poster: the hour over the minutes, each in its own ink, on the bar's
+// reel digits at display size, so a minute rolls over here the way it does there. Follows the clock
+// settings (12 or 24 hours, and the AM/PM mark, which sits beside the hour).
 Item {
     id: face
 
-    // The digits' pixel size; the mark is a fifth of it.
+    // The digits' pixel size, and how far the minutes' line is under the hour's.
     property real digitSize: Theme.textHero
-    readonly property real markSize: Math.round(digitSize * 0.2)
+    readonly property real lineGap: Math.round(digitSize * 0.827)
+    readonly property real markSize: Math.round(digitSize * 0.12)
     readonly property string motion: ClockConfig.motion
     readonly property bool use24Hour: ClockConfig.use24Hour
     readonly property bool marked: !use24Hour && ClockConfig.showPeriod
     readonly property date now: systemClock.date
+    // Where the two lines the digits stand on are, from this item's top.
+    readonly property real hourLine: hourOnes.baselineOffset
+    readonly property real minuteLine: hourLine + lineGap
 
-    property string hourTens: "0"
-    property string hourOnes: "0"
-    property string minuteTens: "0"
-    property string minuteOnes: "0"
+    property string hourTensDigit: "0"
+    property string hourOnesDigit: "0"
+    property string minuteTensDigit: "0"
+    property string minuteOnesDigit: "0"
     // What the first showing simply puts there; changes after it roll.
     property bool settled: false
 
@@ -30,8 +35,8 @@ Item {
     property bool animateLatin: false
     property bool animateKana: false
 
-    implicitWidth: row.implicitWidth
-    implicitHeight: row.implicitHeight
+    implicitWidth: Math.max(hours.x + hours.implicitWidth, minutes.implicitWidth)
+    implicitHeight: lineGap + hourOnes.implicitHeight
 
     function show(moment) {
         const hours = moment.getHours()
@@ -41,10 +46,10 @@ Item {
         const nextKana = hours < 12 ? "前" : "後"
         animateLatin = settled && latinMark !== nextLatin
         animateKana = settled && kanaMark !== nextKana
-        hourTens = String(Math.floor(shown / 10))
-        hourOnes = String(shown % 10)
-        minuteTens = String(Math.floor(minutes / 10))
-        minuteOnes = String(minutes % 10)
+        hourTensDigit = String(Math.floor(shown / 10))
+        hourOnesDigit = String(shown % 10)
+        minuteTensDigit = String(Math.floor(minutes / 10))
+        minuteOnesDigit = String(minutes % 10)
         latinMark = nextLatin
         kanaMark = nextKana
     }
@@ -62,61 +67,48 @@ Item {
     }
 
     Row {
-        id: row
-        anchors.centerIn: parent
+        id: hours
         spacing: 0
 
-        // 午前/午後 leads the time.
+        // A 12-hour clock writes 9, not 09.
+        Digit {
+            digit: face.hourTensDigit
+            visible: face.use24Hour || face.hourTensDigit !== "0"
+        }
+        Digit { id: hourOnes; digit: face.hourOnesDigit }
+
         Item {
-            visible: face.marked && I18n.japanese
-            width: visible ? kana.implicitWidth + face.markSize * 0.5 : 0
-            height: ones.implicitHeight
+            visible: face.marked
+            width: visible ? Math.max(kana.implicitWidth, latin.implicitWidth) + face.markSize : 0
+            height: hourOnes.implicitHeight
 
             Period {
                 id: kana
+                visible: I18n.japanese
                 clock: face
                 kana: true
                 fontPixelSize: face.markSize
-                y: ones.baselineOffset - baselineOffset
+                x: face.markSize
+                y: hourOnes.baselineOffset - baselineOffset
             }
-        }
-
-        // A 12-hour clock writes 9:41, not 09:41.
-        Digit {
-            digit: face.hourTens
-            visible: face.use24Hour || face.hourTens !== "0"
-        }
-        Digit { id: ones; digit: face.hourOnes }
-        Text {
-            text: ":"
-            width: implicitWidth
-            height: ones.implicitHeight
-            color: Theme.textPrimary
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            font.family: Theme.latinFontFamily
-            font.pixelSize: face.digitSize
-            font.weight: Theme.clockFontWeight
-            font.kerning: false
-            renderType: Text.CurveRendering
-        }
-        Digit { digit: face.minuteTens }
-        Digit { digit: face.minuteOnes }
-
-        // AM/PM trails it.
-        Item {
-            visible: face.marked && !I18n.japanese
-            width: visible ? latin.implicitWidth + face.markSize * 0.5 : 0
-            height: ones.implicitHeight
-
             Period {
                 id: latin
+                visible: !I18n.japanese
                 clock: face
                 fontPixelSize: face.markSize
-                x: face.markSize * 0.5
-                y: ones.baselineOffset - baselineOffset
+                x: face.markSize
+                y: hourOnes.baselineOffset - baselineOffset
             }
         }
+    }
+
+    Row {
+        id: minutes
+        y: face.lineGap
+        spacing: 0
+
+        Digit { digit: face.minuteTensDigit; color: Theme.today }
+        Digit { digit: face.minuteOnesDigit; color: Theme.today }
     }
 
     component Digit: DigitTicker {

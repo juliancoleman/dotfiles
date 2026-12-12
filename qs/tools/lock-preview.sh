@@ -9,6 +9,11 @@ copy=$(mktemp -d)
 trap 'rm -rf "$copy"' EXIT
 cp -R "$here/../qml/shell" "$copy/shell"
 chmod -R u+w "$copy/shell"
+# The shaders are baked when the package is built; here, by hand.
+qsb=$(command -v qsb || echo "nix shell nixpkgs#qt6.qtshadertools -c qsb")
+for shader in "$copy"/shell/Lock/*.frag; do
+    $qsb --glsl "300 es,120,150" -o "$shader.qsb" "$shader"
+done
 cat > "$copy/shell/preview.qml" <<'QML'
 import QtQuick
 import Quickshell

@@ -29,13 +29,17 @@ stdenvNoCC.mkDerivation {
   version = "0.1.0";
   src = lib.cleanSource ../.;
 
-  nativeBuildInputs = [ makeWrapper ];
+  nativeBuildInputs = [ makeWrapper qt6.qtshadertools ];
 
   installPhase = ''
     runHook preInstall
 
     mkdir -p "$out/share/qs/config" "$out/bin"
     cp -R qml/shell "$out/share/qs/shell"
+    # The lock screen's shaders, baked into what Qt loads (GLSL for OpenGL and OpenGL ES).
+    for shader in qml/shell/Lock/*.frag; do
+      qsb --glsl "300 es,120,150" -o "$out/share/qs/shell/Lock/$(basename "$shader").qsb" "$shader"
+    done
     install -m 0444 config/default.json "$out/share/qs/config/default.json"
 
     makeWrapper ${lib.getExe quickshell} "$out/bin/qs-shell" \
