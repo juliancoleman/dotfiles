@@ -2,8 +2,10 @@
 #
 # The released Asahi kernel sends a picture over HDMI only. Asahi's developer branch "fairydust" adds
 # DisplayPort over USB-C; for the 14 and 16 inch MacBook Pros its device tree turns it on for one port,
-# "USB-C Left Front" (t600x-j314-j316.dtsi: typec1, `displayport = <&dcpext1>`). Asahi's feature table
-# lists it as work in progress, and the branch is rebased without notice.
+# "USB-C Left Front" (t600x-j314-j316.dtsi: typec1, `displayport = <&dcpext1>`). The monitor's cable is in
+# "USB-C Left Back", so usbc-display-left-back.patch moves it there: the one extra display controller
+# serves one port, and after this it is that one. Asahi's feature table lists all of this as work in
+# progress, and the branch is rebased without notice.
 #
 # This is its own host so that the normal one is untouched:
 #   nixos-rebuild build --impure --flake .#macbook-pro-usbc     builds it, changes nothing
@@ -31,7 +33,12 @@ let
       rev = "db9cdf3dbac359ab05efc0acb7e9745e076a0de5";
       hash = "sha256-5gs1Fnz3TtQblmdj29zX1cvjpUDbjJZh6bOshGq/zvo=";
     };
-    inherit (asahi.linux-asahi.kernel) kernelPatches;
+    kernelPatches = asahi.linux-asahi.kernel.kernelPatches ++ [
+      {
+        name = "usbc-display-left-back";
+        patch = ./usbc-display-left-back.patch;
+      }
+    ];
   };
 in
 {
