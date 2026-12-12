@@ -31,12 +31,13 @@ Item {
     readonly property real pixels: Screen.devicePixelRatio
 
     // The two inks, and how much of the way from the dark one to the light one the picture's tones are let
-    // to run: on Night the lights are held back so the writing stays the lightest thing; on Paper the darks.
+    // to run: on Night the lights are held back so the writing stays the lightest thing; on Paper the darks
+    // are, further, since a dark half of a picture would leave the page grey.
     readonly property color low: Theme.dark ? Theme.surface : Theme.textPrimary
     readonly property color high: Theme.dark ? Theme.textPrimary : Theme.surface
-    readonly property real toneBase: Theme.dark ? 0 : 0.3
-    readonly property real toneSpan: Theme.dark ? 0.8 : 0.7
-    readonly property bool printed: picture.status === Image.Ready && small.status === Image.Ready
+    readonly property real toneBase: Theme.dark ? 0 : 0.55
+    readonly property real toneSpan: Theme.dark ? 0.8 : 0.45
+    readonly property bool printed: picture.status === Image.Ready
 
     readonly property string dateText: clock.now.toLocaleDateString(
         Qt.locale(I18n.qtLocale), I18n.japanese ? "M月d日 dddd" : "dddd, MMMM d")
@@ -104,8 +105,9 @@ Item {
         color: Theme.surface
     }
 
-    // The wallpaper twice, neither shown as it is: at the screen's size for the print, and small and out of
-    // focus for what shows through the glass.
+    // The wallpaper, not shown as it is. An Image that crops to fill still hands a shader its whole picture,
+    // so what the shaders get is a picture of this item (`cropped`), which is the crop. `softened` is the
+    // same out of focus, for what shows through the glass.
     Image {
         id: picture
         anchors.fill: parent
@@ -116,24 +118,19 @@ Item {
         asynchronous: true
     }
 
+    ShaderEffectSource {
+        id: cropped
+        sourceItem: picture
+    }
+
     Item {
         id: softened
         anchors.fill: parent
         visible: false
 
-        Image {
-            id: small
-            anchors.fill: parent
-            visible: false
-            source: picture.source
-            sourceSize.width: 960
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
-
         MultiEffect {
-            anchors.fill: small
-            source: small
+            anchors.fill: parent
+            source: cropped
             blurEnabled: true
             blur: 1
             blurMax: 40
@@ -144,7 +141,7 @@ Item {
     ShaderEffect {
         anchors.fill: parent
         opacity: surface.printed ? 1 : 0
-        property var source: picture
+        property var source: cropped
         property real base: surface.toneBase
         property real span: surface.toneSpan
         property color low: surface.low
@@ -239,7 +236,7 @@ Item {
             property real span: surface.toneSpan
             property real tint: 0.5
             // Until the wallpaper is there to show through, the numerals are plain ink.
-            property real milk: surface.printed ? 0.38 : 1
+            property real milk: !surface.printed ? 1 : Theme.dark ? 0.38 : 0.55
             property real lift: Theme.dark ? 0.25 : -0.12
             property real bend: 6 * surface.unit / width
             property real bevel: 1
@@ -357,7 +354,7 @@ Item {
                     width: Math.min(implicitWidth, parent.width - Theme.px(16))
                     elide: Text.ElideRight
                     text: surface.status
-                    color: surface.alert ? Theme.dangerInk : Theme.textSecondary
+                    color: surface.alert ? Theme.dangerInk : Theme.textPrimary
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textLabel
                     renderType: Text.CurveRendering
@@ -392,7 +389,7 @@ Item {
                     width: Theme.px(13)
                     height: Theme.px(13)
                     icon: "lock"
-                    ink: Theme.textSecondary
+                    ink: Theme.textPrimary
                 }
 
                 Text {
@@ -400,7 +397,7 @@ Item {
                     visible: input.text.length === 0
                     verticalAlignment: Text.AlignVCenter
                     text: I18n.tr("Password")
-                    color: Theme.textSecondary
+                    color: Theme.textPrimary
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textBody
                     renderType: Text.CurveRendering
@@ -477,7 +474,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideMiddle
                 text: I18n.tr("Logged in as %1").arg(surface.context.user)
-                color: Theme.textSecondary
+                color: Theme.textPrimary
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.textLabel
                 renderType: Text.CurveRendering
