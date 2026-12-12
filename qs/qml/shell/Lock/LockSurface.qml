@@ -28,7 +28,7 @@ Item {
     readonly property real dateLine: hourLine - Math.round(clock.digitSize * 0.7) - Math.round(26 * unit)
     readonly property real minuteLine: hourLine + clock.lineGap
     // The entry is built at the prompt's sizes and enlarged with the poster.
-    readonly property real entryScale: Math.max(1, 1.25 * unit)
+    readonly property real entryScale: Math.max(1, 0.75 * unit)
     readonly property real pixels: Screen.devicePixelRatio
 
     // How far from the page's ink toward the writing's the lightest part of the picture is printed: far
