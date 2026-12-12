@@ -7,8 +7,8 @@ import "../Status"
 
 // What one screen shows while the session is locked, set as a poster. The wallpaper is printed in two of the
 // theme's inks (duotone.frag), so the writing meets a known range of tones whatever the picture is. The time
-// stands at the left margin, the hour over the minutes, as panes of frosted glass (pane.frag). At the right
-// margin, with its last line on the minutes' line: the date on a rule, a greeting, the password entry and
+// stands at the left margin, the hour over the minutes, as panes of frosted glass (pane.frag), with the date
+// over it. At the right margin, with its last line on the minutes' line: a greeting, the password entry and
 // whose session it is. Every screen shows the same entry (`context`).
 //
 // The poster is drawn for a screen 720 units high and at least 1152 wide; `unit` is one of them, so a
@@ -22,7 +22,9 @@ Item {
 
     readonly property real unit: Math.min(height, width / 1.6) / 720
     readonly property real margin: Math.round(96 * unit)
-    readonly property real hourLine: Math.round(318 * unit)
+    readonly property real hourLine: Math.round(338 * unit)
+    // Where the date stands: a little over the top of the hour's numerals, which are 0.7 of their size high.
+    readonly property real dateLine: hourLine - Math.round(clock.digitSize * 0.7) - Math.round(26 * unit)
     readonly property real minuteLine: hourLine + clock.lineGap
     // The entry is built at the prompt's sizes and enlarged with the poster.
     readonly property real entryScale: Math.max(1, 1.25 * unit)
@@ -183,6 +185,22 @@ Item {
             }
         }
 
+        // The numerals twice more: a little out of focus, which is where the pane gets its rounded outline
+        // and its edge's slope, and far out of focus for its shadow.
+        Item {
+            id: inkEdge
+            anchors.fill: parent
+
+            MultiEffect {
+                anchors.fill: parent
+                source: inkPicture
+                blurEnabled: true
+                blur: 1
+                blurMax: Math.max(2, Math.min(16, Math.round(3.5 * surface.unit)))
+                autoPaddingEnabled: false
+            }
+        }
+
         Item {
             id: inkShadow
             anchors.fill: parent
@@ -198,6 +216,7 @@ Item {
         }
 
         ShaderEffectSource { id: inkPicture; sourceItem: ink; hideSource: true }
+        ShaderEffectSource { id: edgePicture; sourceItem: inkEdge; hideSource: true }
         ShaderEffectSource { id: shadowPicture; sourceItem: inkShadow; hideSource: true }
         ShaderEffectSource {
             id: sharpPart
@@ -211,13 +230,10 @@ Item {
         }
 
         ShaderEffect {
-            id: pane
             anchors.fill: parent
-            // How wide the pane's edge is and how far its shadow falls, in the poster's units.
-            readonly property real edgeWidth: Math.max(1.5, 2.5 * surface.unit)
             property var sharp: sharpPart
             property var soft: softPart
-            property var ink: inkPicture
+            property var inkEdge: edgePicture
             property var inkSoft: shadowPicture
             property real base: surface.toneBase
             property real span: surface.toneSpan
@@ -228,7 +244,8 @@ Item {
             property real bend: 6 * surface.unit / width
             property real bevel: 1
             property real shadow: surface.printed ? 0.34 : 0
-            property point edge: Qt.point(edgeWidth / width, edgeWidth / height)
+            // How far to either side the edge's slope is measured: a pixel and a half of the screen.
+            property point reach: Qt.point(1.5 / width, 1.5 / height)
             property point drop: Qt.point(5 * surface.unit / width, 9 * surface.unit / height)
             property color low: surface.low
             property color high: surface.high
@@ -253,18 +270,31 @@ Item {
         }
     }
 
-    // The entry, at the right margin with its last line on the minutes' line. It stands on the picture with
-    // no box: a soft shadow of the page color under the writing is what keeps it readable over snow or sky.
-    // The shadow is cast from a picture of the entry, taken at the size it is shown, so the writing in it
-    // stays sharp.
+    // The date, over the clock at the margin the numerals stand on.
     Item {
-        id: entryBox
-        width: Math.ceil(entry.width * surface.entryScale)
-        height: Math.ceil(entry.height * surface.entryScale)
-        x: surface.width - surface.margin - width
-        y: surface.minuteLine - height
+        x: surface.margin
+        y: surface.dateLine - date.baselineOffset
+        width: date.implicitWidth
+        height: date.implicitHeight
         layer.enabled: true
-        layer.effect: MultiEffect {
+        layer.effect: shade
+
+        Text {
+            id: date
+            text: surface.dateText
+            color: Theme.textPrimary
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(22 * surface.unit)
+            renderType: Text.CurveRendering
+        }
+    }
+
+    // What stands on the picture with no box has a soft shadow of the page color under it; that is what
+    // keeps it readable over snow or sky.
+    Component {
+        id: shade
+
+        MultiEffect {
             shadowEnabled: true
             shadowColor: Theme.surface
             shadowOpacity: 0.7
@@ -273,6 +303,18 @@ Item {
             shadowVerticalOffset: 0
             autoPaddingEnabled: true
         }
+    }
+
+    // The entry, at the right margin with its last line on the minutes' line. Its shadow is cast from a
+    // picture of it taken at the size it is shown, so the writing stays sharp.
+    Item {
+        id: entryBox
+        width: Math.ceil(entry.width * surface.entryScale)
+        height: Math.ceil(entry.height * surface.entryScale)
+        x: surface.width - surface.margin - width
+        y: surface.minuteLine - height
+        layer.enabled: true
+        layer.effect: shade
 
         Column {
             id: entry
@@ -280,26 +322,6 @@ Item {
             spacing: Theme.px(6)
             scale: surface.entryScale
             transformOrigin: Item.TopLeft
-
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignRight
-                text: surface.dateText
-                color: Theme.textPrimary
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.textStrong
-                renderType: Text.CurveRendering
-            }
-
-            Rule {
-                width: parent.width
-                color: Theme.stroke
-            }
-
-            Item {
-                width: parent.width
-                height: Theme.px(4)
-            }
 
             Text {
                 width: parent.width

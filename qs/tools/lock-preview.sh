@@ -1,6 +1,7 @@
 #!/bin/sh
 # The lock screen's face in an ordinary window, for looking at a change without locking anything. It checks
 # what is typed against PAM like the real one; a right password only says so in the log.
+# QS_PREVIEW_SIZE=1080x1920 asks for a window of that size instead of 1280x720.
 # Quickshell loads nothing from outside the folder its entry file is in, so this runs a copy of the tree
 # with one more entry file in it.
 set -eu
@@ -30,8 +31,9 @@ ShellRoot {
     }
 
     FloatingWindow {
-        implicitWidth: 1280
-        implicitHeight: 720
+        readonly property var asked: (Quickshell.env("QS_PREVIEW_SIZE") || "1280x720").split("x")
+        implicitWidth: Number(asked[0])
+        implicitHeight: Number(asked[1])
         color: Theme.surface
 
         LockSurface {
