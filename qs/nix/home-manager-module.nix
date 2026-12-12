@@ -169,6 +169,8 @@ in
         ExecStart = "${cfg.package}/bin/qs-lock";
         Restart = "always";
         RestartSec = "500ms";
+        # It holds a password for a moment; a crash must not write its memory to disk.
+        LimitCORE = 0;
         Environment = [ "QS_CONFIG_FILE=${cfg.paths.configFile}" ]
           ++ lib.optional (cfg.wallpaper != null) "QS_WALLPAPER=${wallpaperPath}";
       };

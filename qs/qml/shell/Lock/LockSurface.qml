@@ -13,6 +13,9 @@ Item {
     required property LockContext context
     readonly property string motion: ClockConfig.motion
     property real shake: 0
+    // The entry is built at the prompt's sizes and grows with the screen, as the clock does, so it is not
+    // lost under the clock on a tall screen.
+    readonly property real entryScale: Math.max(1, Math.min(1.6, height / 900))
 
     readonly property string dateText: clock.now.toLocaleDateString(
         Qt.locale(I18n.qtLocale), I18n.japanese ? "M月d日 dddd" : "dddd, MMMM d")
@@ -138,6 +141,8 @@ Item {
         y: Math.round(surface.height * 0.62)
         width: Theme.px(288)
         spacing: Theme.px(6)
+        scale: surface.entryScale
+        transformOrigin: Item.Top
 
         Text {
             width: parent.width
@@ -149,18 +154,33 @@ Item {
             font.weight: Theme.fontWeightStrong
         }
 
-        // Always a line tall, so the entry does not move when there is something to say.
-        Text {
+        // Always the same height, so the entry does not move when there is something to say. A refusal is
+        // written on a danger fill, which reads over any wallpaper.
+        Item {
             width: parent.width
-            height: Math.ceil(statusMetrics.height)
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            text: surface.status
-            color: surface.context.refused ? Theme.dangerMark : Theme.textSecondary
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.textLabel
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: text
+            height: Math.ceil(statusMetrics.height) + Theme.px(6)
+
+            Rectangle {
+                anchors.centerIn: parent
+                visible: surface.context.refused && surface.status !== ""
+                width: statusText.width + Theme.px(16)
+                height: parent.height
+                radius: height / 2
+                color: Theme.danger
+            }
+
+            Text {
+                id: statusText
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - Theme.px(16))
+                elide: Text.ElideRight
+                text: surface.status
+                color: surface.context.refused ? Theme.dangerInk : Theme.textSecondary
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.textLabel
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
 
             FontMetrics {
                 id: statusMetrics
