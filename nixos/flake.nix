@@ -49,5 +49,11 @@
       system = "aarch64-linux";
       modules = [ ./hosts/macbook/configuration.nix ];
     };
+    # The same MacBook on Asahi's developer kernel, to try a display over USB-C. An experiment: see
+    # hosts/macbook/usbc-display.nix before using it.
+    nixosConfigurations.macbook-pro-usbc = mkHost {
+      system = "aarch64-linux";
+      modules = [ ./hosts/macbook/configuration.nix ./hosts/macbook/usbc-display.nix ];
+    };
   };
 }
