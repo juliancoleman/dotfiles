@@ -98,6 +98,7 @@ Item {
             font.pixelSize: face.digitSize
             font.weight: Theme.clockFontWeight
             font.kerning: false
+            renderType: Text.CurveRendering
         }
         Digit { digit: face.minuteTens }
         Digit { digit: face.minuteOnes }
@@ -123,5 +124,6 @@ Item {
         animateChange: face.settled
         fontPixelSize: face.digitSize
         color: Theme.textPrimary
+        renderType: Text.CurveRendering
     }
 }

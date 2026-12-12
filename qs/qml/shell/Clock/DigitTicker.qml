@@ -23,6 +23,10 @@ Item {
     property string fontFamily: Theme.latinFontFamily
     property real fontPixelSize: Theme.horizontalDigit
     property int fontWeight: Theme.clockFontWeight
+    // How the glyphs are drawn. Qt's default keeps one small picture of each glyph and stretches it, which
+    // shows as corners on the curves once a digit is display size; the lock screen's clock asks for
+    // Text.CurveRendering, which draws the outlines themselves.
+    property int renderType: Text.QtRendering
     readonly property var defaultSamples: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
     readonly property var sampleValues: samples && samples.length ? samples : defaultSamples
     readonly property int reelPadding: 2
@@ -156,6 +160,7 @@ Item {
                     font.weight: ticker.fontWeight
                     font.kerning: false
                     font.features: ({ "tnum": 1 })
+                    renderType: ticker.renderType
                 }
             }
         }
