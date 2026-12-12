@@ -12,18 +12,28 @@
 # /boot/m1n1/boot.bin carries the device tree for every entry in the boot menu, the older ones too. If the
 # laptop no longer reaches the boot menu, start macOS, mount the "EFI - NIXOS" partition and copy
 # boot.bin.good over boot.bin. If it reaches the menu, an older entry starts the released kernel.
-{ config, lib, pkgs, ... }:
-{
-  boot.kernelPackages = lib.mkForce (config.hardware.asahi.pkgs.linux-asahi.override {
-    _kernelPatches = config.boot.kernelPatches;
+{ config, lib, ... }:
+let
+  asahi = config.hardware.asahi.pkgs;
+  # The module's own kernel: its patch list (the Asahi settings and this host's patches) is reused as it is.
+  # The package takes no other source, so the kernel is put together here from the same parts.
+  released = asahi.linux-asahi.override { _kernelPatches = config.boot.kernelPatches; };
+  kernel = asahi.buildLinux {
+    inherit (asahi) stdenv lib;
+    pname = "linux-asahi";
     version = "7.3.8";
     modDirVersion = "7.3.8";
-    src = pkgs.fetchFromGitHub {
+    extraMeta.branch = "7.3";
+    src = asahi.fetchFromGitHub {
       owner = "AsahiLinux";
       repo = "linux";
       # fairydust as of 2026-12-07
       rev = "db9cdf3dbac359ab05efc0acb7e9745e076a0de5";
       hash = "sha256-5gs1Fnz3TtQblmdj29zX1cvjpUDbjJZh6bOshGq/zvo=";
     };
-  });
+    inherit (released.kernel) kernelPatches;
+  };
+in
+{
+  boot.kernelPackages = lib.mkForce (lib.recurseIntoAttrs (asahi.linuxPackagesFor kernel));
 }
