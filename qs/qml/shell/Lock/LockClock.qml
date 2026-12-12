@@ -4,9 +4,10 @@ import ".."
 import "../Clock"
 import "../Common"
 
-// The lock screen's time, set as on a poster: the hour over the minutes, each in its own ink, on the bar's
-// reel digits at display size, so a minute rolls over here the way it does there. Follows the clock
-// settings (12 or 24 hours, and the AM/PM mark, which sits beside the hour).
+// The lock screen's time, set as on a poster: the hour over the minutes, on the bar's reel digits at display
+// size and in the bar's inks, so it reads and rolls over here the way it does there: two digits each, an
+// hour's leading zero in the secondary ink. Follows the clock settings (12 or 24 hours, and the AM/PM mark,
+// which sits beside the hour).
 Item {
     id: face
 
@@ -70,10 +71,9 @@ Item {
         id: hours
         spacing: 0
 
-        // A 12-hour clock writes 9, not 09.
         Digit {
             digit: face.hourTensDigit
-            visible: face.use24Hour || face.hourTensDigit !== "0"
+            color: face.hourTensDigit === "0" ? Theme.textSecondary : Theme.textPrimary
         }
         Digit { id: hourOnes; digit: face.hourOnesDigit }
 
@@ -107,8 +107,8 @@ Item {
         y: face.lineGap
         spacing: 0
 
-        Digit { digit: face.minuteTensDigit; color: Theme.today }
-        Digit { digit: face.minuteOnesDigit; color: Theme.today }
+        Digit { digit: face.minuteTensDigit }
+        Digit { digit: face.minuteOnesDigit }
     }
 
     component Digit: DigitTicker {

@@ -155,7 +155,7 @@ These processes exist:
   Nothing has a box; a soft shadow of the page color keeps the writing readable. The lock has one look:
   its process sets `Theme.nightOnly`, so it is in the Night inks whatever `theme.appearance` says.
 - `LockClock` — the time on `Clock/DigitTicker`s at display size (outlines, a slower roll): the hour over
-  the minutes, the minutes in `today`.
+  the minutes, in the bar's inks: all `textPrimary`, an hour's leading zero `textSecondary`.
 - `duotone.frag`, `pane.frag` — the two fragment shaders, baked to `.qsb` by `nix/package.nix` (`qsb` from
   qtshadertools) and by `tools/lock-preview.sh`. The glass is flat: only a few pixels at a numeral's edge
   lean, which bends what shows through, lights the side toward the top left a little and darkens the other.
