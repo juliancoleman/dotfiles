@@ -155,6 +155,7 @@ in
     (script "screenshot-region")
     (script "screenshot-window")
     (script "record-toggle")
+    (script "lid")
   ];
 
   # ── Automations ────────────────────────────────────────────────

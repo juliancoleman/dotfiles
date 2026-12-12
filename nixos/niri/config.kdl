@@ -95,6 +95,12 @@ hotkey-overlay {
     skip-at-startup
 }
 
+// A laptop's lid: the panel goes off under a lid closed with no other display (niri-lid, see lid.sh).
+switch-events {
+    lid-close { spawn "niri-lid" "closed"; }
+    lid-open { spawn "niri-lid" "open"; }
+}
+
 // ── Keybindings ────────────────────────────────────────────────
 binds {
     // Essentials
