@@ -39,12 +39,28 @@ ShellRoot {
         id: lock
 
         WlSessionLockSurface {
+            id: locked
             color: Theme.surface
 
             LockSurface {
                 anchors.fill: parent
                 context: shared
+                printWidth: Math.ceil(locked.screen.width * locked.screen.devicePixelRatio)
             }
+        }
+    }
+
+    // The wallpaper as each screen's lock decodes it, kept at hand: a new lock finds it decoded and has its
+    // picture in its first frame, where it would otherwise start on the bare page and fade it in.
+    Variants {
+        model: Quickshell.screens
+
+        Image {
+            required property var modelData
+            visible: false
+            source: Matugen.wallpaper !== "" ? "file://" + Matugen.wallpaper : ""
+            sourceSize.width: Math.ceil(modelData.width * modelData.devicePixelRatio)
+            asynchronous: true
         }
     }
 

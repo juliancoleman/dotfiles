@@ -30,12 +30,36 @@ Item {
     readonly property real minuteLine: hourLine + clock.lineGap
     // The entry is built at the prompt's sizes and enlarged with the poster.
     readonly property real entryScale: Math.max(1, 0.75 * unit)
-    readonly property real pixels: Screen.devicePixelRatio
+    // How wide the wallpaper is decoded. The lock's process keeps the same decoding of it at hand
+    // (lock.qml), so a new lock has its picture in its first frame.
+    property int printWidth: Math.ceil(width * Screen.devicePixelRatio)
 
     // How far from the page's ink toward the writing's the lightest part of the picture is printed: far
     // enough down that the writing reads on a white sky.
     readonly property real toneSpan: 0.5
     readonly property bool printed: picture.status === Image.Ready
+    // The face comes up whole, in one short fade from the page: as soon as its picture is there, which is
+    // at once when the picture was kept at hand, and without one if it has not come after a moment.
+    property bool shown: false
+
+    opacity: shown ? 1 : 0
+    // One picture of the face while it fades, so the glass and the print under it fade as one.
+    layer.enabled: opacity < 1
+
+    Behavior on opacity {
+        Settle {
+            motion: surface.motion
+            factor: 0.5
+        }
+    }
+
+    onPrintedChanged: if (printed) shown = true
+
+    Timer {
+        interval: 300
+        running: !surface.shown
+        onTriggered: surface.shown = true
+    }
 
     readonly property string dateText: clock.now.toLocaleDateString(
         Qt.locale(I18n.qtLocale), I18n.japanese ? "M月d日 dddd" : "dddd, MMMM d")
@@ -60,7 +84,11 @@ Item {
         input.forceActiveFocus()
     }
 
-    Component.onCompleted: refocus()
+    Component.onCompleted: {
+        if (printed)
+            shown = true
+        refocus()
+    }
     onVisibleChanged: if (visible) refocus()
 
     Connections {
@@ -111,7 +139,7 @@ Item {
         anchors.fill: parent
         visible: false
         source: Matugen.wallpaper !== "" ? "file://" + Matugen.wallpaper : ""
-        sourceSize.width: Math.ceil(surface.width * surface.pixels)
+        sourceSize.width: surface.printWidth
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
@@ -138,16 +166,12 @@ Item {
 
     ShaderEffect {
         anchors.fill: parent
-        opacity: surface.printed ? 1 : 0
+        visible: surface.printed
         property var source: cropped
         property real span: surface.toneSpan
         property color low: Theme.surface
         property color high: Theme.textPrimary
         fragmentShader: Qt.resolvedUrl("duotone.frag.qsb")
-
-        Behavior on opacity {
-            Settle { motion: surface.motion }
-        }
     }
 
     MouseArea {
@@ -156,10 +180,11 @@ Item {
     }
 
     // The time. Its digits are drawn into a picture of their own (`ink`), which pane.frag turns into glass
-    // over this part of the wallpaper; the box is the clock plus room for the glass's shadow.
+    // over this part of the wallpaper; the box is the clock plus room for the glass's shadow. With no
+    // wallpaper to show through there is no glass, and the digits stand as plain ink.
     Item {
         id: glass
-        readonly property real room: Math.round(40 * surface.unit)
+        readonly property real room: Math.round(72 * surface.unit)
         x: surface.margin - Math.round(14 * surface.unit) - room
         y: surface.hourLine - clock.hourLine - room
         width: Math.ceil(clock.implicitWidth) + room * 2
@@ -204,12 +229,12 @@ Item {
                 source: inkPicture
                 blurEnabled: true
                 blur: 1
-                blurMax: Math.max(8, Math.min(64, Math.round(26 * surface.unit)))
+                blurMax: Math.max(8, Math.min(64, Math.round(44 * surface.unit)))
                 autoPaddingEnabled: false
             }
         }
 
-        ShaderEffectSource { id: inkPicture; sourceItem: ink; hideSource: true }
+        ShaderEffectSource { id: inkPicture; sourceItem: ink; hideSource: surface.printed }
         ShaderEffectSource { id: edgePicture; sourceItem: inkEdge; hideSource: true }
         ShaderEffectSource { id: shadowPicture; sourceItem: inkShadow; hideSource: true }
         ShaderEffectSource {
@@ -225,28 +250,26 @@ Item {
 
         ShaderEffect {
             anchors.fill: parent
+            visible: surface.printed
             property var sharp: sharpPart
             property var soft: softPart
             property var inkEdge: edgePicture
             property var inkSoft: shadowPicture
             property real span: surface.toneSpan
             property real tint: 0.5
-            // Until the wallpaper is there to show through, the numerals are plain ink.
-            property real milk: surface.printed ? 0.38 : 1
+            property real milk: 0.38
             property real lift: 0.25
             property real bend: 6 * surface.unit / width
             property real bevel: 1
-            property real shadow: surface.printed ? 0.34 : 0
+            // The shadow lies well away from the pane and wide, as under a sheet held off the picture; close
+            // and tight it made the numerals look padded.
+            property real shadow: 0.3
             // How far to either side the edge's slope is measured: a pixel and a half of the screen.
             property point reach: Qt.point(1.5 / width, 1.5 / height)
-            property point drop: Qt.point(5 * surface.unit / width, 9 * surface.unit / height)
+            property point drop: Qt.point(10 * surface.unit / width, 18 * surface.unit / height)
             property color low: Theme.surface
             property color high: Theme.textPrimary
             fragmentShader: Qt.resolvedUrl("pane.frag.qsb")
-
-            Behavior on milk {
-                Settle { motion: surface.motion }
-            }
         }
     }
 
