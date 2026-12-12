@@ -18,6 +18,10 @@ WheelHandler {
     property bool horizontal: false
     // What one notch of a mouse wheel moves: three rows of a list.
     property real notch: Theme.px(120)
+    // How much larger than its own size the view is shown, when something above it is scaled (the open
+    // calendar is drawn `openZoom` up). The mask below draws the view from a picture of it; a picture taken at
+    // the view's own size and then enlarged blurs every line of text in it, so it is taken at this size.
+    property real magnification: 1
 
     property real velocity: 0
     property real lastWheel: 0
@@ -90,11 +94,22 @@ WheelHandler {
 
     // The view is drawn through a mask only while it has somewhere to scroll.
     onFadesChanged: veil()
+    onMagnificationChanged: veil()
     Component.onCompleted: veil()
 
+    property Connections resized: Connections {
+        target: handler.magnification !== 1 ? handler.view : null
+        function onWidthChanged() { handler.veil() }
+        function onHeightChanged() { handler.veil() }
+    }
+
     function veil() {
+        const pixels = magnification * (view.Screen ? view.Screen.devicePixelRatio : 1)
         view.layer.effect = fades ? mask : null
         view.layer.smooth = true
+        // Left alone, the picture is the view's size in screen pixels.
+        view.layer.textureSize = fades && magnification !== 1
+            ? Qt.size(Math.ceil(view.width * pixels), Math.ceil(view.height * pixels)) : Qt.size(0, 0)
         view.layer.enabled = fades
     }
 
