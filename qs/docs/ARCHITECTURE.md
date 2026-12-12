@@ -217,7 +217,8 @@ calendar's header line grows from the date's height to a button's as the calenda
   `radius` (housings), `radiusInput` (rows, fields, hover boxes), `knobSize`, `rowHeight`, `tileGap`; lines
   from `line`/`lineStrong` (a 0.38 pen's line and a fader's track); sizes via `Theme.px`.
 - **Shared parts.** `Common/SectionHeader`, `Common/Rule`, `Common/Field`, `Common/Note` (what an empty
-  list says), `Common/PanelTitle` (the name in a panel's header row), `Status/Knob`, `Control/Tile`/
+  list says), `Common/PanelTitle` (the name in a panel's header row), `Common/KeyCaps` (a key binding, a cap per key;
+  the bindings themselves are read from niri's configuration by `Status/Shortcuts`, never copied), `Status/Knob`, `Control/Tile`/
   `ToggleTile`/`SliderTile`/`ListRow`, `Settings/Options`/`Stepper`/`Toggle`. The three panels share one
   header: `diameter` tall, `panelHeaderInset` inside the gutter, `panelHeaderGap` above the content, and
   one content width (`Theme.px(298)`).

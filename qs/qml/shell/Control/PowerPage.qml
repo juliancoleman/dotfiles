@@ -19,13 +19,16 @@ Item {
 
     onActiveChanged: armed = ""
 
+    // Each action is the command it runs; a key the compositor binds to the same command shows on its row.
     readonly property var gentle: [
-        { id: "lock", icon: "lock", title: I18n.tr("Lock") },
-        { id: "sleep", icon: "sleep", title: I18n.tr("Sleep") }
+        { id: "lock", icon: "lock", title: I18n.tr("Lock"), command: ["loginctl", "lock-session"] },
+        { id: "sleep", icon: "sleep", title: I18n.tr("Sleep"), command: ["systemctl", "suspend"] }
     ]
     readonly property var drastic: [
-        { id: "restart", icon: "restart", title: I18n.tr("Restart"), confirm: I18n.tr("Confirm Restart") },
-        { id: "shutdown", icon: "power-off", title: I18n.tr("Shut Down"), confirm: I18n.tr("Confirm Shut Down") }
+        { id: "restart", icon: "restart", title: I18n.tr("Restart"), confirm: I18n.tr("Confirm Restart"),
+          command: ["systemctl", "reboot"] },
+        { id: "shutdown", icon: "power-off", title: I18n.tr("Shut Down"), confirm: I18n.tr("Confirm Shut Down"),
+          command: ["systemctl", "poweroff"] }
     ]
 
     function run(action) {
@@ -35,20 +38,7 @@ Item {
         }
         armed = ""
         acted()
-        switch (action.id) {
-        case "lock":
-            Quickshell.execDetached(["loginctl", "lock-session"])
-            break
-        case "sleep":
-            Quickshell.execDetached(["systemctl", "suspend"])
-            break
-        case "restart":
-            Quickshell.execDetached(["systemctl", "reboot"])
-            break
-        case "shutdown":
-            Quickshell.execDetached(["systemctl", "poweroff"])
-            break
-        }
+        Quickshell.execDetached(action.command)
     }
 
     component Action: Tile {
@@ -110,7 +100,7 @@ Item {
         Text {
             anchors.left: knob.right
             anchors.leftMargin: Theme.knobGap
-            anchors.right: parent.right
+            anchors.right: caps.visible ? caps.left : parent.right
             anchors.rightMargin: Theme.px(12)
             anchors.verticalCenter: parent.verticalCenter
             text: action.isArmed ? action.modelData.confirm : action.modelData.title
@@ -119,6 +109,15 @@ Item {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.textBody
             font.weight: action.isArmed ? Font.DemiBold : Theme.fontWeightStrong
+        }
+
+        KeyCaps {
+            id: caps
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.px(12)
+            anchors.verticalCenter: parent.verticalCenter
+            keys: Shortcuts.keys(action.modelData.command)
+            visible: keys.length > 0 && !action.isArmed
         }
     }
 

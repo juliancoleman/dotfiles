@@ -250,19 +250,6 @@ Item {
         }
     }
 
-    // The foot of the poster goes toward the page, glass and all, so the entry reads over a picture that is
-    // light there.
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: Math.round(parent.height * 0.5)
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.clear }
-            GradientStop { position: 1; color: Qt.alpha(Theme.surface, 0.6) }
-        }
-    }
-
     // The date, over the clock at the margin the numerals stand on.
     Item {
         x: surface.margin

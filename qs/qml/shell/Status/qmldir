@@ -18,3 +18,4 @@ CloseMark 1.0 CloseMark.qml
 Knob 1.0 Knob.qml
 singleton Meter 1.0 Meter.qml
 IdleWatch 1.0 IdleWatch.qml
+singleton Shortcuts 1.0 Shortcuts.qml

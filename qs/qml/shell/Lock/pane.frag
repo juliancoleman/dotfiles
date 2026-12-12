@@ -34,7 +34,7 @@ layout(binding = 4) uniform sampler2D inkSoft;
 
 vec3 inks(vec3 c) {
     float tone = dot(c, vec3(0.299, 0.587, 0.114));
-    return mix(low.rgb, high.rgb, smoothstep(0.02, 0.95, tone) * span);
+    return mix(low.rgb, high.rgb, (0.08 + 0.92 * tone) * span);
 }
 
 vec3 overlay(vec3 b, vec3 s) {
