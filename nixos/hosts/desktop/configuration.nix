@@ -91,6 +91,8 @@ in
       postBuild = "wrapProgram $out/bin/spotify --add-flags --disable-gpu";
     })
     xwayland-satellite
+    # Not in the binary cache: it and its pinned wxwidgets compile here (long build).
+    bambu-studio
   ];
 
   # ── Fans ──
