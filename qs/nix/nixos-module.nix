@@ -106,6 +106,37 @@ in
       service `qs-lock` its password check runs against, and a unit that has every session lock before the
       computer sleeps'';
 
+    greeter = {
+      enable = mkEnableOption ''
+        the shell's login screen: the lock screen's face, with greetd checking the password. This only
+        provides the program (`services.qs.greeter.program`); running it full screen in a compositor as
+        greetd's default session is the configuration's part'';
+
+      user = mkOption {
+        type = types.str;
+        example = "alice";
+        description = "The user the login screen logs in; it shows no user picker.";
+      };
+
+      session = mkOption {
+        type = types.nonEmptyListOf types.str;
+        example = lib.literalExpression ''[ "${pkgs.niri}/bin/niri-session" ]'';
+        description = "The command greetd starts once the password is accepted.";
+      };
+
+      sessionEnvironment = mkOption {
+        type = types.listOf types.str;
+        default = [ "XDG_SESSION_TYPE=wayland" ];
+        description = "`NAME=value` entries added to the session's environment.";
+      };
+
+      program = mkOption {
+        type = types.path;
+        readOnly = true;
+        description = "The login screen, to be spawned inside the greeter's compositor.";
+      };
+    };
+
     fanControl = {
       enable = mkEnableOption "manual fan control from the shell through a fail-safe root helper";
 
@@ -211,6 +242,46 @@ in
         '';
       };
     })
+
+    (mkIf cfg.greeter.enable (
+      let
+        look = "/var/lib/qs-greeter/config.json";
+        settings = "${config.users.users.${cfg.greeter.user}.home}/.config/qs/config.json";
+      in
+      {
+        services.qs.greeter.program = pkgs.writeShellScript "qs-greeter" ''
+          export QS_GREETER_USER=${lib.escapeShellArg cfg.greeter.user}
+          export QS_GREETER_SESSION=${lib.escapeShellArg (builtins.toJSON cfg.greeter.session)}
+          export QS_GREETER_ENVIRONMENT=${lib.escapeShellArg (builtins.toJSON cfg.greeter.sessionEnvironment)}
+          export QS_CONFIG_FILE=${look}
+          exec ${cfg.package}/bin/qs-greeter
+        '';
+
+        # The login screen runs as the greeter's user and cannot read the user's settings, so the part of
+        # them its face follows (the clock, the theme, the screen-off time) is copied to where it can, at boot
+        # and whenever the settings change. Nothing else in the file leaves the home directory.
+        systemd.services.qs-greeter-look = {
+          description = "Copy the shell's clock and theme settings for the login screen";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "greetd.service" ];
+          path = [ pkgs.jq pkgs.coreutils ];
+          serviceConfig = {
+            Type = "oneshot";
+            StateDirectory = "qs-greeter";
+            StateDirectoryMode = "0755";
+          };
+          script = ''
+            [ -r ${lib.escapeShellArg settings} ] || exit 0
+            jq '{ clock, theme, display: { screenOff: .display.screenOff } }' ${lib.escapeShellArg settings} > ${look}.new \
+              && chmod 0644 ${look}.new && mv ${look}.new ${look}
+          '';
+        };
+        systemd.paths.qs-greeter-look = {
+          wantedBy = [ "multi-user.target" ];
+          pathConfig.PathChanged = settings;
+        };
+      }
+    ))
 
     (mkIf cfg.locationServices.enable {
       services.geoclue2 = {

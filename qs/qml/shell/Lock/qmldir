@@ -3,3 +3,5 @@ LockContext 1.0 LockContext.qml
 LockSurface 1.0 LockSurface.qml
 LockClock 1.0 LockClock.qml
 LockIdle 1.0 LockIdle.qml
+PamCheck 1.0 PamCheck.qml
+GreetdCheck 1.0 GreetdCheck.qml

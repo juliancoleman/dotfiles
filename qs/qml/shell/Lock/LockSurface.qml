@@ -19,6 +19,8 @@ Item {
     id: surface
 
     required property LockContext context
+    // Whose session this is, under the entry. The login screen says it its own way.
+    property string caption: I18n.tr("Logged in as %1").arg(context.user)
     readonly property string motion: ClockConfig.motion
     property real shake: 0
 
@@ -480,7 +482,7 @@ Item {
                 width: parent.width
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideMiddle
-                text: I18n.tr("Logged in as %1").arg(surface.context.user)
+                text: surface.caption
                 color: Theme.textPrimary
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.textLabel

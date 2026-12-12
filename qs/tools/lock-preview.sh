@@ -31,6 +31,7 @@ ShellRoot {
 
     LockContext {
         id: shared
+        checker: PamCheck {}
         onUnlocked: console.log("lock preview: the password was accepted")
     }
 

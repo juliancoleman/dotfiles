@@ -30,7 +30,7 @@ stdenvNoCC.mkDerivation {
   src = lib.cleanSource ../.;
 
   nativeBuildInputs = [ makeWrapper qt6.qtshadertools ];
-  # qtshadertools brings Qt's build hook with it; the two programs are wrapped by hand below.
+  # qtshadertools brings Qt's build hook with it; the programs are wrapped by hand below.
   dontWrapQtApps = true;
 
   installPhase = ''
@@ -53,6 +53,12 @@ stdenvNoCC.mkDerivation {
     # The lock screen and idle timer: the same tree, started at lock.qml, as its own process.
     makeWrapper ${lib.getExe quickshell} "$out/bin/qs-lock" \
       --add-flags "-p $out/share/qs/shell/lock.qml" \
+      --prefix QT_PLUGIN_PATH : ${qt6.qtimageformats}/${qt6.qtbase.qtPluginPrefix} \
+      --suffix PATH : ${lib.makeBinPath [ bash coreutils findutils glib gnugrep niri systemd ]}
+
+    # The login screen: the lock's face, asked by greetd.
+    makeWrapper ${lib.getExe quickshell} "$out/bin/qs-greeter" \
+      --add-flags "-p $out/share/qs/shell/greeter.qml" \
       --prefix QT_PLUGIN_PATH : ${qt6.qtimageformats}/${qt6.qtbase.qtPluginPrefix} \
       --suffix PATH : ${lib.makeBinPath [ bash coreutils findutils glib gnugrep niri systemd ]}
 

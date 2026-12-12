@@ -32,6 +32,7 @@ ShellRoot {
 
     LockContext {
         id: shared
+        checker: PamCheck {}
         onUnlocked: lock.locked = false
     }
 
