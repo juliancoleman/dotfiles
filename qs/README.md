@@ -46,6 +46,10 @@ qs.nixosModules.default
 | `wallpaper` | nullOr path | `null` — exposed at `/etc/qs/wallpaper` |
 | `locationServices.enable` | bool | `false` — GeoClue + `qs-location-on`/`qs-location-off` oneshots, polkit rule, `where-am-i` |
 | `lock.enable` | bool | `false` — PAM service `qs-lock` and `qs-lock-before-sleep.service` (locks every session before `sleep.target`), for Home Manager's `programs.qs.lock` |
+| `greeter.enable` | bool | `false` — the login screen (`qs-greeter`: the lock screen's face, password checked by greetd) as `services.qs.greeter.program`, to be spawned in a compositor that is greetd's default session; plus `qs-greeter-look`, which copies the user's clock and theme settings to `/var/lib/qs-greeter/config.json` for it |
+| `greeter.user` | str | the user it logs in (no picker) |
+| `greeter.session` | list of str | the command greetd starts after the password is accepted |
+| `greeter.sessionEnvironment` | list of str | `[ "XDG_SESSION_TYPE=wayland" ]` |
 | `fanControl.enable` | bool | `false` |
 | `fanControl.package` | package | `self.packages.<system>.fan-helper` |
 | `fanControl.users` | listOf str | `[ ]` — added to group `qs-fans` |

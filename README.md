@@ -29,7 +29,7 @@ The MacBook needs `--impure`: the Asahi module reads the peripheral firmware the
 `/boot/vendorfw`, which is outside the flake. Its kernel is built locally, so a kernel update takes a while.
 
 `shared/system.nix` and `shared/home.nix` hold what both hosts have in common; each host's
-`configuration.nix` holds its hardware and the apps that differ. Login is greetd with ReGreet
+`configuration.nix` holds its hardware and the apps that differ. Login is greetd with the shell's login screen
 (`shared/modules/greeter.nix`), the session is niri (`niri/config.kdl`), and the lock screen and idle timer
 are the shell's own (`qs-lock`, in `qs/`). The scripts in `niri/` are installed on `PATH` as `niri-<name>`, so
 a change to one takes a rebuild.

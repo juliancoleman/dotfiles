@@ -22,6 +22,9 @@ These processes exist:
    screen and the idle timer. The same tree as the shell (`Common`, `Clock`, `Status`, `ClockConfig` read
    but never written), with nothing of the shell's running in it: no bar, no notifications, no network, no
    `IpcHandler`. A shell that restarts or crashes does not take the lock with it.
+6. **`qs-greeter`** — `quickshell -p share/qs/shell/greeter.qml`: the login screen, which is the lock's face
+   asked by greetd. It runs as the greeter's user in a compositor of its own that binds no keys, as layer
+   surfaces on every screen, and ends once greetd has been told what session to start.
 
 ### Singletons (from each directory's `qmldir`)
 
@@ -140,9 +143,10 @@ These processes exist:
 - `WeatherAlerts` — converts alerts and imminent precipitation into shell notifications; remembers sent keys.
 
 **`Lock`** (no singletons; instantiated by `lock.qml` in the `qs-lock` process)
-- `LockContext` — the entry shared by every screen, and the check: PAM service `qs-lock` through
-  `PamContext`. The entry leaves the field when submitted and is handed to PAM once. An entry submitted
-  during a check is queued. From the fifth refusal in a row each further one must be waited out (10 s
+- `LockContext` — the entry shared by every screen, checked by its `checker`: `PamCheck` (PAM service
+  `qs-lock` through `PamContext`) for the lock, `GreetdCheck` (a greetd login through Quickshell's `Greetd`,
+  which starts the session once the password is accepted) for the login screen. The entry leaves the field
+  when submitted and is handed to the checker once. An entry submitted during a check is queued. From the fifth refusal in a row each further one must be waited out (10 s
   doubling to five minutes); only a right password clears the count.
 - `LockSurface` — one screen's face, a poster drawn in units of a 960th of the screen's height: the wallpaper
   printed dark in two of the theme's inks (`duotone.frag`), the time at the left of a 1040-unit band in the middle of the screen as panes of frosted
@@ -156,6 +160,8 @@ These processes exist:
   qtshadertools) and by `tools/lock-preview.sh`. The glass is flat: only a few pixels at a numeral's edge
   lean, which bends what shows through, lights the side toward the top left a little and darkens the other.
   Its outline is a slightly blurred copy of the numeral cut at half, which rounds the corners.
+- The face comes up whole in one short fade. `lock.qml` keeps the wallpaper decoded per screen, exactly as
+  the face asks for it (same width, same `fillMode`), so Qt hands a new lock its picture in its first frame.
 - `LockIdle` — `IdleWatch`es: lock and monitors off at `display.screenOff`, `systemctl suspend` ten minutes
   later when a laptop battery exists (not with the lid closed on external power), monitors off after a
   minute while locked. logind `idle` block inhibitors are asked for when the time is up and every minute
