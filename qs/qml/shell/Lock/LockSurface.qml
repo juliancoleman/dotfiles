@@ -7,13 +7,14 @@ import "../Status"
 
 // What one screen shows while the session is locked, set as a poster. The wallpaper is printed dark in two
 // of the theme's inks (duotone.frag), so light writing reads on it whatever the picture is; the lock is the
-// Night appearance always (`Theme.nightOnly`, set by its process). The time stands at the left margin, the
-// hour over the minutes, as panes of frosted glass (pane.frag), with the date over it. At the right margin,
-// with its last line on the minutes' line: a greeting, the password entry and whose session it is. Every
-// screen shows the same entry (`context`).
+// Night appearance always (`Theme.nightOnly`, set by its process). The time stands at the left of a band in
+// the middle of the screen, the hour over the minutes, as panes of frosted glass (pane.frag), with the date
+// over it. At the band's right, with its last line on the minutes' line: a greeting, the password entry and
+// whose session it is. Every screen shows the same entry (`context`).
 //
 // The poster is drawn for a screen 960 units high and at least 1536 wide; `unit` is one of them, so a
-// narrower screen gets the same poster smaller.
+// narrower screen gets the same poster smaller. The band is 1040 units wide whatever the screen's width,
+// so on a wider screen the two do not drift apart.
 Item {
     id: surface
 
@@ -22,7 +23,7 @@ Item {
     property real shake: 0
 
     readonly property real unit: Math.min(height, width / 1.6) / 960
-    readonly property real margin: Math.round(128 * unit)
+    readonly property real margin: Math.round((width - 1040 * unit) / 2)
     readonly property real hourLine: Math.round(457 * unit)
     // Where the date stands: a little over the top of the hour's numerals, which are 0.7 of their size high.
     readonly property real dateLine: hourLine - Math.round(clock.digitSize * 0.7) - Math.round(26 * unit)

@@ -145,8 +145,8 @@ These processes exist:
   during a check is queued. From the fifth refusal in a row each further one must be waited out (10 s
   doubling to five minutes); only a right password clears the count.
 - `LockSurface` — one screen's face, a poster drawn in units of a 960th of the screen's height: the wallpaper
-  printed dark in two of the theme's inks (`duotone.frag`), the time at the left margin as panes of frosted
-  glass (`pane.frag`, over that part of the wallpaper only) with the date over it, and at the right margin,
+  printed dark in two of the theme's inks (`duotone.frag`), the time at the left of a 1040-unit band in the middle of the screen as panes of frosted
+  glass (`pane.frag`, over that part of the wallpaper only) with the date over it, and at the band's right,
   with its last line on the minutes' line, a greeting by the hour, the entry and whose session it is.
   Nothing has a box; a soft shadow of the page color keeps the writing readable. The lock has one look:
   its process sets `Theme.nightOnly`, so it is in the Night inks whatever `theme.appearance` says.
