@@ -144,7 +144,7 @@ These processes exist:
   `PamContext`. The entry leaves the field when submitted and is handed to PAM once. An entry submitted
   during a check is queued. From the fifth refusal in a row each further one must be waited out (10 s
   doubling to five minutes); only a right password clears the count.
-- `LockSurface` — one screen's face, a poster drawn in units of a 720th of the screen's height: the wallpaper
+- `LockSurface` — one screen's face, a poster drawn in units of a 960th of the screen's height: the wallpaper
   printed dark in two of the theme's inks (`duotone.frag`), the time at the left margin as panes of frosted
   glass (`pane.frag`, over that part of the wallpaper only) with the date over it, and at the right margin,
   with its last line on the minutes' line, a greeting by the hour, the entry and whose session it is.

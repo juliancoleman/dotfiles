@@ -12,7 +12,7 @@ import "../Status"
 // with its last line on the minutes' line: a greeting, the password entry and whose session it is. Every
 // screen shows the same entry (`context`).
 //
-// The poster is drawn for a screen 720 units high and at least 1152 wide; `unit` is one of them, so a
+// The poster is drawn for a screen 960 units high and at least 1536 wide; `unit` is one of them, so a
 // narrower screen gets the same poster smaller.
 Item {
     id: surface
@@ -21,9 +21,9 @@ Item {
     readonly property string motion: ClockConfig.motion
     property real shake: 0
 
-    readonly property real unit: Math.min(height, width / 1.6) / 720
-    readonly property real margin: Math.round(96 * unit)
-    readonly property real hourLine: Math.round(338 * unit)
+    readonly property real unit: Math.min(height, width / 1.6) / 960
+    readonly property real margin: Math.round(128 * unit)
+    readonly property real hourLine: Math.round(457 * unit)
     // Where the date stands: a little over the top of the hour's numerals, which are 0.7 of their size high.
     readonly property real dateLine: hourLine - Math.round(clock.digitSize * 0.7) - Math.round(26 * unit)
     readonly property real minuteLine: hourLine + clock.lineGap
