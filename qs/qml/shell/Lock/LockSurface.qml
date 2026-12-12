@@ -138,7 +138,8 @@ Item {
         id: picture
         anchors.fill: parent
         visible: false
-        source: Matugen.wallpaper !== "" ? "file://" + Matugen.wallpaper : ""
+        // Asked for once the width to decode it at is known, so it is decoded once.
+        source: Matugen.wallpaper !== "" && surface.printWidth > 0 ? "file://" + Matugen.wallpaper : ""
         sourceSize.width: surface.printWidth
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

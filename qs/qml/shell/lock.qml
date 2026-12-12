@@ -45,7 +45,8 @@ ShellRoot {
             LockSurface {
                 anchors.fill: parent
                 context: shared
-                printWidth: Math.ceil(locked.screen.width * locked.screen.devicePixelRatio)
+                // Nothing until the surface has its screen; the face waits for a width before it asks for the picture.
+                printWidth: locked.screen ? Math.ceil(locked.screen.width * locked.screen.devicePixelRatio) : 0
             }
         }
     }
