@@ -218,7 +218,7 @@ Item {
                 source: inkPicture
                 blurEnabled: true
                 blur: 1
-                blurMax: Math.max(2, Math.min(16, Math.round(3.5 * surface.unit)))
+                blurMax: Math.max(2, Math.min(16, Math.round(2 * surface.unit)))
                 autoPaddingEnabled: false
             }
         }
@@ -263,7 +263,8 @@ Item {
             property real milk: 0.38
             property real lift: 0.25
             property real bend: 6 * surface.unit / width
-            property real bevel: 1
+            // How strongly the edge is lit and shaded: little, or the numerals look padded.
+            property real bevel: 0.45
             // The shadow lies well away from the pane and wide, as under a sheet held off the picture; close
             // and tight it made the numerals look padded.
             property real shadow: 0.3
