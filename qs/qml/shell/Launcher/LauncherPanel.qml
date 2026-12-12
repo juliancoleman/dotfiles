@@ -132,14 +132,48 @@ Item {
         LauncherState.close()
     }
 
-    onQueryChanged: calcFocused = true
+    onQueryChanged: {
+        calcFocused = true
+        picked = false
+        pickedKey = ""
+    }
     onFileTermChanged: FileSearch.search(fileTerm)
     onPhotoTermChanged: PhotoSearch.search(photoTerm)
-    // Whether the selection was chosen (arrowed or pointed to) rather than merely being the first result.
+    // Whether the selection was chosen (arrowed or pointed to) rather than merely being the first result,
+    // and which result that was. The results of one query arrive in several goes (apps at once, files when
+    // the search ends, photos once their thumbnails are in, settings whenever one comes or goes): what was
+    // chosen stays chosen through them. Only a new query, or the chosen result leaving, puts the selection
+    // back on the first.
     property bool picked: false
+    property string pickedKey: ""
+
+    function keyOf(item) {
+        return !item ? ""
+            : item.kind === "app" ? "app:" + item.entry.id
+            : item.kind === "file" ? "file:" + item.file.path
+            : item.kind === "photo" ? "photo:" + item.photo.thumbPath
+            : "setting:" + item.section.id + ":" + (item.control ? item.control.key || item.control.title : "")
+    }
+
+    function remember() {
+        pickedKey = picked ? keyOf(results[grid.currentIndex]) : ""
+    }
+
     onResultsChanged: {
-        grid.currentIndex = 0
-        picked = false
+        const kept = picked && pickedKey !== "" ? results.findIndex(item => keyOf(item) === pickedKey) : -1
+        if (kept < 0) {
+            grid.currentIndex = 0
+            picked = false
+            pickedKey = ""
+            return
+        }
+        // Once the view has taken the new results. A query that changed in the same moment has cleared the
+        // key by then, and its first result is the one selected.
+        Qt.callLater(() => {
+            const still = root.pickedKey !== "" && root.keyOf(root.results[kept]) === root.pickedKey
+            grid.currentIndex = still ? kept : 0
+            root.picked = still
+        })
     }
 
     onShownChanged: {
@@ -239,6 +273,7 @@ Item {
                             grid.currentIndex = index
                             root.picked = true
                             root.calcFocused = false
+                            root.remember()
                         }
                     }
                 }
@@ -336,6 +371,7 @@ Item {
                                 return
                             }
                             event.accepted = true
+                            root.remember()
                         }
                     }
                 }
