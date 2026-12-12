@@ -5,11 +5,12 @@ import ".."
 import "../Common"
 import "../Status"
 
-// What one screen shows while the session is locked, set as a poster. The wallpaper is printed in two of the
-// theme's inks (duotone.frag), so the writing meets a known range of tones whatever the picture is. The time
-// stands at the left margin, the hour over the minutes, as panes of frosted glass (pane.frag), with the date
-// over it. At the right margin, with its last line on the minutes' line: a greeting, the password entry and
-// whose session it is. Every screen shows the same entry (`context`).
+// What one screen shows while the session is locked, set as a poster. The wallpaper is printed dark in two
+// of the theme's inks (duotone.frag), so light writing reads on it whatever the picture is; the lock is the
+// Night appearance always (`Theme.nightOnly`, set by its process). The time stands at the left margin, the
+// hour over the minutes, as panes of frosted glass (pane.frag), with the date over it. At the right margin,
+// with its last line on the minutes' line: a greeting, the password entry and whose session it is. Every
+// screen shows the same entry (`context`).
 //
 // The poster is drawn for a screen 720 units high and at least 1152 wide; `unit` is one of them, so a
 // narrower screen gets the same poster smaller.
@@ -30,13 +31,9 @@ Item {
     readonly property real entryScale: Math.max(1, 1.25 * unit)
     readonly property real pixels: Screen.devicePixelRatio
 
-    // The two inks, and how much of the way from the dark one to the light one the picture's tones are let
-    // to run: on Night the lights are held back so the writing stays the lightest thing; on Paper the darks
-    // are, further, since a dark half of a picture would leave the page grey.
-    readonly property color low: Theme.dark ? Theme.surface : Theme.textPrimary
-    readonly property color high: Theme.dark ? Theme.textPrimary : Theme.surface
-    readonly property real toneBase: Theme.dark ? 0 : 0.55
-    readonly property real toneSpan: Theme.dark ? 0.8 : 0.45
+    // How far from the page's ink toward the writing's the lightest part of the picture is printed: far
+    // enough down that the writing reads on a white sky.
+    readonly property real toneSpan: 0.5
     readonly property bool printed: picture.status === Image.Ready
 
     readonly property string dateText: clock.now.toLocaleDateString(
@@ -142,10 +139,9 @@ Item {
         anchors.fill: parent
         opacity: surface.printed ? 1 : 0
         property var source: cropped
-        property real base: surface.toneBase
         property real span: surface.toneSpan
-        property color low: surface.low
-        property color high: surface.high
+        property color low: Theme.surface
+        property color high: Theme.textPrimary
         fragmentShader: Qt.resolvedUrl("duotone.frag.qsb")
 
         Behavior on opacity {
@@ -232,20 +228,19 @@ Item {
             property var soft: softPart
             property var inkEdge: edgePicture
             property var inkSoft: shadowPicture
-            property real base: surface.toneBase
             property real span: surface.toneSpan
             property real tint: 0.5
             // Until the wallpaper is there to show through, the numerals are plain ink.
-            property real milk: !surface.printed ? 1 : Theme.dark ? 0.38 : 0.55
-            property real lift: Theme.dark ? 0.25 : -0.12
+            property real milk: surface.printed ? 0.38 : 1
+            property real lift: 0.25
             property real bend: 6 * surface.unit / width
             property real bevel: 1
             property real shadow: surface.printed ? 0.34 : 0
             // How far to either side the edge's slope is measured: a pixel and a half of the screen.
             property point reach: Qt.point(1.5 / width, 1.5 / height)
             property point drop: Qt.point(5 * surface.unit / width, 9 * surface.unit / height)
-            property color low: surface.low
-            property color high: surface.high
+            property color low: Theme.surface
+            property color high: Theme.textPrimary
             fragmentShader: Qt.resolvedUrl("pane.frag.qsb")
 
             Behavior on milk {

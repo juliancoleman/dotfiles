@@ -15,8 +15,13 @@ import "Status"
 ShellRoot {
     id: root
 
-    // The shell generates the wallpaper's palette; this process only reads what it cached.
-    Component.onCompleted: Matugen.generates = false
+    Component.onCompleted: {
+        // The shell generates the wallpaper's palette; this process only reads what it cached.
+        Matugen.generates = false
+        // The lock writes on a darkened picture, in the Night inks whatever the appearance is.
+        Theme.nightOnly = true
+        Theme.dark = true
+    }
 
     function lockNow() {
         if (lock.locked)

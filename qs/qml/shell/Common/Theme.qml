@@ -11,6 +11,9 @@ QtObject {
     // "pens" (the stationery below) or "matugen" (roles generated from the wallpaper, `Matugen`).
     property string palette: "pens"
     property bool dark: true
+    // The lock screen writes on a darkened picture whatever the appearance is: its process sets this, and
+    // ClockConfig then leaves `dark` on.
+    property bool nightOnly: false
 
     // ── The pens ──────────────────────────────────────────────────────────────────────────────────────
     // Paper and the pencil that rules it, and Uni-ball Signo's colored blacks, each with a lightened

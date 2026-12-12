@@ -23,7 +23,11 @@ import "Common"
 import "Lock"
 
 ShellRoot {
-    Component.onCompleted: Matugen.generates = false
+    Component.onCompleted: {
+        Matugen.generates = false
+        Theme.nightOnly = true
+        Theme.dark = true
+    }
 
     LockContext {
         id: shared

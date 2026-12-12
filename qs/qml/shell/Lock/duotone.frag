@@ -1,7 +1,7 @@
 #version 440
 
-// The wallpaper in two inks: its tones laid between a dark ink and a light one. The lock screen is set on
-// this, so its writing meets a known range of tones whatever the picture is.
+// The wallpaper in two inks: its tones laid between the page's ink and `span` of the way to the writing's.
+// The lock screen is set on this, so its writing meets a known range of tones whatever the picture is.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -9,7 +9,6 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    float base;
     float span;
     vec4 low;
     vec4 high;
@@ -19,6 +18,6 @@ layout(binding = 1) uniform sampler2D source;
 
 void main() {
     float tone = dot(texture(source, qt_TexCoord0).rgb, vec3(0.299, 0.587, 0.114));
-    vec3 c = mix(low.rgb, high.rgb, base + smoothstep(0.02, 0.95, tone) * span);
+    vec3 c = mix(low.rgb, high.rgb, smoothstep(0.02, 0.95, tone) * span);
     fragColor = vec4(c, 1.0) * qt_Opacity;
 }

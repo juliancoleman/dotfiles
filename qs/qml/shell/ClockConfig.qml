@@ -76,7 +76,7 @@ Singleton {
         if (themePalette === "matugen")
             Matugen.regenerate()
     }
-    onThemeAppearanceChanged: Theme.dark = themeAppearance === "dark"
+    onThemeAppearanceChanged: Theme.dark = Theme.nightOnly || themeAppearance === "dark"
 
     function oneOf(...allowed) {
         return raw => allowed.indexOf(raw) >= 0
