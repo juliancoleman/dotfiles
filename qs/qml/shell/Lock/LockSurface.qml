@@ -33,6 +33,8 @@ Item {
         : context.notice !== "" ? context.notice
         : context.checking ? I18n.tr("Checking…") : ""
     readonly property bool alert: (context.refused || context.held) && status !== ""
+    // Something is typed and it would be taken now.
+    readonly property bool ready: context.text.length > 0 && !context.held
 
     function refocus() {
         input.forceActiveFocus()
@@ -276,9 +278,9 @@ Item {
                 height: Theme.buttonSize
                 motion: surface.motion
                 round: true
-                on: input.text.length > 0
+                on: surface.ready
                 outlined: true
-                enabled: input.text.length > 0
+                enabled: surface.ready
                 focusable: false
                 label: I18n.tr("Unlock")
                 opacity: surface.context.checking ? 0.45 + 0.55 * pulse.value : 1
@@ -292,7 +294,7 @@ Item {
                     width: Theme.px(14)
                     height: Theme.px(14)
                     icon: "chevron-right"
-                    ink: input.text.length > 0 ? Theme.todayInk : Theme.textSecondary
+                    ink: surface.ready ? Theme.todayInk : Theme.textSecondary
                 }
             }
         }
