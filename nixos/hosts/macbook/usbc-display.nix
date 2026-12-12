@@ -1,19 +1,22 @@
-# EXPERIMENT, not the MacBook's normal system: a display over USB-C.
+# A display over USB-C, which is what lets the MacBook run closed on the monitor's one cable (picture,
+# power, the monitor's USB ports and network).
 #
 # The released Asahi kernel sends a picture over HDMI only. Asahi's developer branch "fairydust" adds
 # DisplayPort over USB-C; for the 14 and 16 inch MacBook Pros its device tree turns it on for one port,
 # "USB-C Left Front" (t600x-j314-j316.dtsi: typec1, `displayport = <&dcpext1>`). The monitor's cable is in
 # "USB-C Left Back", so usbc-display-left-back.patch moves it there: the one extra display controller
-# serves one port, and after this it is that one. Asahi's feature table lists all of this as work in
-# progress, and the branch is rebased without notice.
+# serves one port, and after this it is that one. The other USB-C ports carry no picture.
 #
-# This is its own host so that the normal one is untouched:
-#   nixos-rebuild build --impure --flake .#macbook-pro-usbc     builds it, changes nothing
-#   nixos-rebuild boot  --impure --flake .#macbook-pro-usbc     makes it what the next start runs
-# BEFORE the second: sudo cp /boot/m1n1/boot.bin /boot/m1n1/boot.bin.good
-# /boot/m1n1/boot.bin carries the device tree for every entry in the boot menu, the older ones too. If the
-# laptop no longer reaches the boot menu, start macOS, mount the "EFI - NIXOS" partition and copy
-# boot.bin.good over boot.bin. If it reaches the menu, an older entry starts the released kernel.
+# In use since 2026-12-11 (ViewSonic VP2768a-4K at 3840x2160, 60 Hz). Asahi's feature table lists this as
+# work in progress and the branch is rebased without notice, so the source is pinned below and does not
+# move with `nix flake update`: a newer one means a new rev and hash here, and a kernel build of about
+# 25 minutes on the MacBook. Not tried: sleep with the monitor attached.
+#
+# The way back is the host `macbook-pro-released` (the released kernel; HDMI only):
+#   sudo nixos-rebuild boot --impure --flake .#macbook-pro-released, then restart
+# /boot/m1n1/boot.bin carries the device tree for every entry in the boot menu, the older ones too, and
+# is rewritten for the kernel of whichever host was installed last. An older entry therefore starts its
+# own kernel on the newest device tree: fine for getting in, not a full way back by itself.
 { config, lib, pkgs, ... }:
 let
   asahi = config.hardware.asahi.pkgs;

@@ -44,29 +44,16 @@
       system = "x86_64-linux";
       modules = [ ./hosts/desktop/configuration.nix ];
     };
-    # MacBook Pro — Apple M2 Pro, Asahi Linux
+    # MacBook Pro — Apple M2 Pro, Asahi Linux, on Asahi's developer kernel: that is what gives it a
+    # display over USB-C (hosts/macbook/usbc-display.nix).
     nixosConfigurations.macbook-pro = mkHost {
-      system = "aarch64-linux";
-      modules = [ ./hosts/macbook/configuration.nix ];
-    };
-    # The same MacBook on Asahi's developer kernel, to try a display over USB-C. An experiment: see
-    # hosts/macbook/usbc-display.nix before using it.
-    nixosConfigurations.macbook-pro-usbc = mkHost {
       system = "aarch64-linux";
       modules = [ ./hosts/macbook/configuration.nix ./hosts/macbook/usbc-display.nix ];
     };
-    # TEMPORARY: the two above, able to restart with nobody at the laptop (hosts/macbook/unattended.nix).
-    nixosConfigurations.macbook-pro-unattended = mkHost {
+    # The same MacBook on Asahi's released kernel: the way back, with HDMI as its only external display.
+    nixosConfigurations.macbook-pro-released = mkHost {
       system = "aarch64-linux";
-      modules = [ ./hosts/macbook/configuration.nix ./hosts/macbook/unattended.nix ];
-    };
-    nixosConfigurations.macbook-pro-usbc-unattended = mkHost {
-      system = "aarch64-linux";
-      modules = [
-        ./hosts/macbook/configuration.nix
-        ./hosts/macbook/usbc-display.nix
-        ./hosts/macbook/unattended.nix
-      ];
+      modules = [ ./hosts/macbook/configuration.nix ];
     };
   };
 }
