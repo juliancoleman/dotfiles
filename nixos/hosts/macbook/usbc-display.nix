@@ -15,9 +15,9 @@
 { config, lib, ... }:
 let
   asahi = config.hardware.asahi.pkgs;
-  # The module's own kernel: its patch list (the Asahi settings and this host's patches) is reused as it is.
-  # The package takes no other source, so the kernel is put together here from the same parts.
-  released = asahi.linux-asahi.override { _kernelPatches = config.boot.kernelPatches; };
+  # The module's package takes no other source, so the kernel is put together here from the same parts:
+  # its Asahi settings are reused as they are. This host's own patches (boot.kernelPatches) are not passed
+  # along: NixOS adds them to a kernel built this way by itself, and twice does not apply.
   kernel = asahi.buildLinux {
     inherit (asahi) stdenv lib;
     pname = "linux-asahi";
@@ -31,7 +31,7 @@ let
       rev = "db9cdf3dbac359ab05efc0acb7e9745e076a0de5";
       hash = "sha256-5gs1Fnz3TtQblmdj29zX1cvjpUDbjJZh6bOshGq/zvo=";
     };
-    inherit (released.kernel) kernelPatches;
+    inherit (asahi.linux-asahi.kernel) kernelPatches;
   };
 in
 {
