@@ -128,6 +128,11 @@ in
   security.sudo.wheelNeedsPassword = false;
   # The lock screen (niri/lock.sh), with the PAM service it checks the password against.
   programs.hyprlock.enable = true;
+  # That option also switches on NixOS's own hypridle settings, which give the idle service (Home Manager's,
+  # set up by the shell's module) a search path of Hyprland, hyprlock and little else. Idle's
+  # `niri msg action power-off-monitors` was then "command not found": the session locked and the screens
+  # stayed on (2026-11-18 to 2026-12-12). Without it the service has the session's own path.
+  services.hypridle.enable = lib.mkForce false;
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
       if ((action.id == "org.freedesktop.login1.suspend" ||
