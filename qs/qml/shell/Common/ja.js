@@ -240,6 +240,7 @@ var strings = {
     "Logged in as %1": "%1 としてログイン中",
     "Unlock": "ロック解除",
     "Too many tries": "試行回数が多すぎます",
+    "Try again in %1 s": "%1 秒後にもう一度お試しください",
     "Could not check the password": "パスワードを確認できませんでした",
 
     // Settings

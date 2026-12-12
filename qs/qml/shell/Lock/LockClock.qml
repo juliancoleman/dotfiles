@@ -125,5 +125,6 @@ Item {
         fontPixelSize: face.digitSize
         color: Theme.textPrimary
         renderType: Text.CurveRendering
+        pace: 2.4
     }
 }

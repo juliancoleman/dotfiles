@@ -15,7 +15,7 @@ Item {
     // A digit that changes tone (the 12-hour clock's muted leading zero) fades with its roll.
     Behavior on color {
         ColorAnimation {
-            duration: Theme.durationFor(ticker.motion)
+            duration: Theme.durationFor(ticker.motion) * ticker.pace
             easing.type: Easing.InOutQuad
         }
     }
@@ -27,6 +27,9 @@ Item {
     // shows as corners on the curves once a digit is display size; the lock screen's clock asks for
     // Text.CurveRendering, which draws the outlines themselves.
     property int renderType: Text.QtRendering
+    // Share of the usual duration a roll takes. A display-size digit travels twenty times as far as the bar's,
+    // and at the bar's pace that is a jump per frame rather than a roll.
+    property real pace: 1
     readonly property var defaultSamples: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
     readonly property var sampleValues: samples && samples.length ? samples : defaultSamples
     readonly property int reelPadding: 2
@@ -170,7 +173,7 @@ Item {
         id: ease
         target: ticker
         property: "reelPosition"
-        duration: Theme.durationFor(ticker.motion)
+        duration: Theme.durationFor(ticker.motion) * ticker.pace
         easing.type: ticker.curve
         easing.overshoot: ticker.overshoot
         onFinished: ticker.finish()

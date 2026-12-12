@@ -30,8 +30,8 @@ The MacBook needs `--impure`: the Asahi module reads the peripheral firmware the
 
 `shared/system.nix` and `shared/home.nix` hold what both hosts have in common; each host's
 `configuration.nix` holds its hardware and the apps that differ. Login is greetd with ReGreet
-(`shared/modules/greeter.nix`), the session is niri (`niri/config.kdl`), and the lock screen is hyprlock
-(`niri/hyprlock.conf`, `niri/lock.sh`). The scripts in `niri/` are installed on `PATH` as `niri-<name>`, so
+(`shared/modules/greeter.nix`), the session is niri (`niri/config.kdl`), and the lock screen and idle timer
+are the shell's own (`qs-lock`, in `qs/`). The scripts in `niri/` are installed on `PATH` as `niri-<name>`, so
 a change to one takes a rebuild.
 
 SSH takes keys only; the accepted keys are listed in `shared/system.nix`.

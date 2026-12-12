@@ -27,9 +27,12 @@ Item {
             : hours < 22 ? I18n.tr("Good evening")
             : I18n.tr("Welcome back")
     }
-    // The line over the entry: why it was refused, what PAM has to say, or that a check is running.
-    readonly property string status: context.notice !== "" ? context.notice
+    // The line over the entry: how long the next try must wait, why the last was refused, what PAM has to
+    // say, or that a check is running. `alert` writes it on the danger fill.
+    readonly property string status: context.held ? I18n.tr("Try again in %1 s").arg(context.holdSeconds)
+        : context.notice !== "" ? context.notice
         : context.checking ? I18n.tr("Checking…") : ""
+    readonly property bool alert: (context.refused || context.held) && status !== ""
 
     function refocus() {
         input.forceActiveFocus()
@@ -73,39 +76,46 @@ Item {
         NumberAnimation { target: pulse; property: "value"; from: 0; to: 1; duration: Theme.pulseBeat; easing.type: Easing.InOutSine }
     }
 
-    Rectangle {
+    // The background is one cached picture: nothing in it changes after the wallpaper has faded in, and a
+    // blur redone for every frame of a rolling digit costs the roll its frames.
+    Item {
         anchors.fill: parent
-        color: Theme.surface
-    }
+        layer.enabled: true
 
-    // Decoded small: it is only ever shown out of focus, and a small picture blurs for almost nothing.
-    Image {
-        id: picture
-        anchors.fill: parent
-        visible: false
-        source: Matugen.wallpaper !== "" ? "file://" + Matugen.wallpaper : ""
-        sourceSize.width: 960
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-    }
-
-    MultiEffect {
-        anchors.fill: picture
-        source: picture
-        opacity: picture.status === Image.Ready ? 1 : 0
-        blurEnabled: true
-        blur: 1
-        blurMax: 32
-        autoPaddingEnabled: false
-
-        Behavior on opacity {
-            Settle { motion: surface.motion }
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.surface
         }
-    }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.alpha(Theme.surface, 0.55)
+        // Decoded small: it is only ever shown out of focus, and a small picture blurs for almost nothing.
+        Image {
+            id: picture
+            anchors.fill: parent
+            visible: false
+            source: Matugen.wallpaper !== "" ? "file://" + Matugen.wallpaper : ""
+            sourceSize.width: 960
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+
+        MultiEffect {
+            anchors.fill: picture
+            source: picture
+            opacity: picture.status === Image.Ready ? 1 : 0
+            blurEnabled: true
+            blur: 1
+            blurMax: 32
+            autoPaddingEnabled: false
+
+            Behavior on opacity {
+                Settle { motion: surface.motion }
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.alpha(Theme.surface, 0.55)
+        }
     }
 
     MouseArea {
@@ -162,7 +172,7 @@ Item {
 
             Rectangle {
                 anchors.centerIn: parent
-                visible: surface.context.refused && surface.status !== ""
+                visible: surface.alert
                 width: statusText.width + Theme.px(16)
                 height: parent.height
                 radius: height / 2
@@ -175,7 +185,7 @@ Item {
                 width: Math.min(implicitWidth, parent.width - Theme.px(16))
                 elide: Text.ElideRight
                 text: surface.status
-                color: surface.context.refused ? Theme.dangerInk : Theme.textSecondary
+                color: surface.alert ? Theme.dangerInk : Theme.textSecondary
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.textLabel
                 Accessible.role: Accessible.AlertMessage

@@ -157,7 +157,7 @@ in
     };
 
     # Always restarted, and never given up on: while the session is locked this is the only way back in. A
-    # new one finds the session locked and takes the lock over (Lock/LockWatch).
+    # new one finds the session locked and takes the lock over (Status/Session).
     systemd.user.services.qs-lock = mkIf cfg.lock.enable {
       Unit = {
         Description = "QS lock screen and idle timer";

@@ -45,6 +45,7 @@ qs.nixosModules.default
 | `package` | package | `self.packages.<system>.default` |
 | `wallpaper` | nullOr path | `null` — exposed at `/etc/qs/wallpaper` |
 | `locationServices.enable` | bool | `false` — GeoClue + `qs-location-on`/`qs-location-off` oneshots, polkit rule, `where-am-i` |
+| `lock.enable` | bool | `false` — PAM service `qs-lock` and `qs-lock-before-sleep.service` (locks every session before `sleep.target`), for Home Manager's `programs.qs.lock` |
 | `fanControl.enable` | bool | `false` |
 | `fanControl.package` | package | `self.packages.<system>.fan-helper` |
 | `fanControl.users` | listOf str | `[ ]` — added to group `qs-fans` |
@@ -77,10 +78,8 @@ device is added, so a newly switched system needs a reboot (or `udevadm trigger 
 | `secureInput.sudo` | bool | `true` — `SUDO_ASKPASS=qs-askpass`, shell alias `sudo = "sudo -A"` |
 | `secureInput.ssh` | bool | `true` — `SSH_ASKPASS=qs-askpass`, `SSH_ASKPASS_REQUIRE=prefer` |
 | `secureInput.gpg` | bool | `config.services.gpg-agent.enable` — `services.gpg-agent.pinentry.package` |
-| `idle.enable` | bool | `false` — hypridle user service whose listeners the shell writes (see below) |
-| `idle.lockCommand` | str | `"pidof hyprlock \|\| hyprlock"` — hypridle's `lock_cmd` |
+| `lock.enable` | bool | `false` — `qs-lock` user service: the lock screen and idle timer (see below) |
 | `paths.configFile` | absolute str | `${xdg.configHome}/qs/config.json` |
-| `paths.idleFile` | absolute str | `${xdg.configHome}/qs/hypridle.conf` |
 
 Enabling installs the package, `quickshell`, `swaybg`, `ibm-plex`, `plemoljp-nf`; defines the `qs-shell`
 user service (`PartOf graphical-session.target`, not enabled — niri's `spawn-at-startup` launches the shell;
@@ -89,14 +88,16 @@ is set — the `matugen` palette generates its colors from it, falling back to `
 `QS_CONFIG_FILE` and the askpass variables to both the login shell and `systemd --user`; and seeds
 `paths.configFile` from `default.json` (mode 0600) only if the file does not exist.
 
-`idle.enable` turns on Home Manager's `services.hypridle` with `lock_cmd`, `before_sleep_cmd = loginctl
-lock-session` and `after_sleep_cmd = niri msg action power-on-monitors`, sourcing `paths.idleFile` (seeded
-empty; hypridle discards its whole config when a sourced file is missing) and exporting `QS_IDLE_FILE`. The
-shell's `Idle` singleton writes that file from `display.screenOff` — one listener that runs `loginctl
-lock-session` and powers the monitors off together, plus `systemctl suspend` ten minutes later on hosts with
-a laptop battery — and restarts `hypridle.service` when it changes. hypridle honors every inhibitor:
-Wayland idle inhibitors and `org.freedesktop.ScreenSaver` (served by niri) through ext-idle-notify, and
-logind `idle` locks.
+`lock.enable` runs `qs-lock` as a user service (`Restart=always`, no core dumps) and exports `QS_LOCK=1` to
+`systemd --user`, which is how the shell knows to offer the screen-off setting. `qs-lock` is the same tree
+started at `lock.qml`: the lock screen (ext-session-lock through Quickshell's `WlSessionLock`, the password
+checked by PAM service `qs-lock`) and the idle timer. It locks on logind's `Lock` signal (`loginctl
+lock-session`: the key binding, the control center, and the NixOS module's unit that runs before sleep) and
+after `display.screenOff` minutes without input, when it also powers the monitors off; on hosts with a
+laptop battery it runs `systemctl suspend` ten minutes later unless the lid is closed on external power.
+Idle honors every inhibitor: Wayland idle inhibitors and `org.freedesktop.ScreenSaver` (served by niri)
+through ext-idle-notify, and logind `idle` locks. While locked the monitors go off after a minute. It needs
+`services.qs.lock.enable` on the NixOS side: without the PAM service nothing unlocks.
 
 ## Niri keybinds
 
@@ -162,7 +163,7 @@ nor rewritten into the file. Keys and accepted values (defaults from `config/def
 | `display.autoBrightness` | bool | `false` | Backlight follows the ambient light sensor (`/sys/bus/iio/devices/*/in_illuminance_input`); offered only where both exist (written from Brightness → Display) |
 | `display.brightnessBias` | number −1–1 | `0` | Offset from the auto-brightness curve, as a fraction of full brightness; set by the brightness keys while auto-brightness is on (the sliders only read then) |
 | `display.refreshRates.<output>` | integer mHz (niri's `refresh_rate`) | absent | Refresh rate per niri output name, re-applied at shell start and on hotplug. Outputs not listed keep niri's mode. niri forgets IPC modes when that output's block in its own config changes; the shell puts them back next start |
-| `display.screenOff` | `5` `10` `15` `30` `60` (minutes) | `5` | Idle time before the screen locks and turns off (control center → Display); written into hypridle's listeners when `programs.qs.idle` is on, and offered only then |
+| `display.screenOff` | `5` `10` `15` `30` `60` (minutes) | `5` | Idle time before the screen locks and turns off (control center → Display); acted on by `qs-lock` when `programs.qs.lock` is on, and offered only then |
 | `keyboard.brightness` | number 0–1 | `0.5` | How bright the keys are when lit (the keyboard slider and the keyboard-brightness keys, 10% a step). Offered only where a `/sys/class/leds/*kbd_backlight` this user may write exists |
 | `keyboard.adaptive` | bool | `true` | With a light sensor, the keys wait for low light: dark from about 160 lux, lit again under about 80, and dimmed toward half of `keyboard.brightness` as the room goes fully dark. Setting the level in a bright room lights them anyway until the room has been dim once (control center → Keyboard brightness → Keyboard) |
 | `keyboard.offAfter` | `0` `5` `10` `30` `60` `300` (seconds) | `30` | Time without key, pointer or touch input before the keys fade out; `0` never. Any input fades them back. They also go dark when the idle screen turns off (`display.screenOff`) |

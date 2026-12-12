@@ -10,6 +10,7 @@ import "Launcher"
 import "Notifications"
 import "Secure"
 import "Settings"
+import "Status"
 import "Weather"
 
 PanelWindow {
@@ -150,6 +151,49 @@ PanelWindow {
     readonly property real circleY: vertical
         ? clock.y + clock.housingItem.y + clock.housingItem.height + statusGap
         : (placement === "top" ? axis : height - axis) - diameter / 2
+
+    // The bar comes in from its edge when the shell starts and whenever the session is unlocked, and waits
+    // beyond the edge while it is locked (Status/Session). `arrival` is 0 beyond the edge and 1 in place. The
+    // notch stays on its edge, so it arrives without the spring's overshoot; the pill floats and keeps it.
+    property real arrival: 0
+    readonly property real beyond: (1 - arrival) * (axis + diameter)
+
+    function arrive() {
+        if (!Session.locked)
+            arriving.aim(1)
+    }
+
+    Tween {
+        id: arriving
+        target: root
+        property: "arrival"
+        motion: ClockConfig.motion
+        overshoot: root.housing === "notch" ? 0 : Theme.springOvershoot
+    }
+
+    Connections {
+        target: Session
+        function onLockedChanged() {
+            if (Session.locked) {
+                arriving.stop()
+                root.arrival = 0
+            } else {
+                root.arrive()
+            }
+        }
+        function onKnownChanged() {
+            root.arrive()
+        }
+    }
+
+    Component.onCompleted: if (Session.known) arrive()
+
+    // Should logind never answer, the bar comes anyway.
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: if (!Session.known) arriving.aim(1)
+    }
 
     screen: modelData
     // The bar spans its whole screen edge so the clock stays centered and the panel has room to open. Its
@@ -317,7 +361,10 @@ PanelWindow {
 
     Item {
         id: scene
-        anchors.fill: parent
+        x: root.placement === "left" ? -root.beyond : root.placement === "right" ? root.beyond : 0
+        y: root.placement === "top" ? -root.beyond : root.placement === "bottom" ? root.beyond : 0
+        width: parent.width
+        height: parent.height
 
         // Docked, the clock's leading slot holds weather at the far end, then notifications next to the time.
         Item {

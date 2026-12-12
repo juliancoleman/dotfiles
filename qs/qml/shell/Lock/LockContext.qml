@@ -8,7 +8,8 @@ import "../Common"
 //
 // The entry is taken out of the field the moment it is submitted and handed to PAM once, then dropped.
 // Typing is never held back: the field stays writable while a check runs, and an entry submitted meanwhile
-// waits its turn, so a hardware key that types the password twice in a row loses no keystroke.
+// waits its turn, so a hardware key that types the password twice in a row loses no keystroke. Guessing
+// is: see `streak`.
 Scope {
     id: root
 
@@ -29,6 +30,20 @@ Scope {
     // Submitted while a check was running.
     property string queued: ""
 
+    // Guessing is slowed down. PAM already takes about two seconds over a refusal; from the fifth wrong entry
+    // in a row, each further one must also be waited out before the next is taken: 10 s, 20 s, 40 s, up to
+    // five minutes. Only a right password clears the count: locking again does not.
+    property int streak: 0
+    property int holdSeconds: 0
+    readonly property bool held: holdSeconds > 0
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.held
+        onTriggered: root.holdSeconds -= 1
+    }
+
     // A new entry takes the last refusal off the screen.
     onTextChanged: {
         if (text !== "" && !checking) {
@@ -37,8 +52,9 @@ Scope {
         }
     }
 
+    // While an entry must be waited out, Enter leaves what was typed in the field.
     function submit() {
-        if (text === "")
+        if (text === "" || held)
             return
         const entry = text
         text = ""
@@ -99,13 +115,21 @@ Scope {
                 root.text = ""
                 root.refused = false
                 root.notice = ""
+                root.streak = 0
                 root.unlocked()
                 return
             }
             root.refuse(result === PamResult.MaxTries ? I18n.tr("Too many tries")
                         : result === PamResult.Error ? I18n.tr("Could not check the password")
                         : I18n.tr("Wrong password"))
-            if (root.queued !== "") {
+            if (result !== PamResult.Error) {
+                root.streak += 1
+                if (root.streak >= 5)
+                    root.holdSeconds = Math.min(300, 10 * Math.pow(2, root.streak - 5))
+            }
+            if (root.held) {
+                root.queued = ""
+            } else if (root.queued !== "") {
                 const next = root.queued
                 root.queued = ""
                 Qt.callLater(root.check, next)

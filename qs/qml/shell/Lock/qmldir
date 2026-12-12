@@ -2,5 +2,4 @@ module Lock
 LockContext 1.0 LockContext.qml
 LockSurface 1.0 LockSurface.qml
 LockClock 1.0 LockClock.qml
-LockWatch 1.0 LockWatch.qml
 LockIdle 1.0 LockIdle.qml

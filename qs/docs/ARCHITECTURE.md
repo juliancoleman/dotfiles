@@ -5,7 +5,7 @@ Prose (comments, docs, log messages, UI strings) is American English: "color", "
 
 ## Process topology
 
-Three processes exist:
+These processes exist:
 
 1. **`qs-shell`** — `quickshell -p share/qs/shell` (`nix/package.nix`). `qml/shell/shell.qml` is a
    `ShellRoot` with a `Variants { model: Quickshell.screens }` that instantiates one `ClockBar`
@@ -18,6 +18,10 @@ Three processes exist:
 4. **`qs-meter`** (`meter-helper/`), a stdin→stdout filter: raw s16 mono PCM in, `peak rms` lines out at
    a fixed cadence. The shell runs `pw-record … | qs-meter` per metered device, only while a meter is on
    screen (`Status/Meter`); closing the read end tears the pipeline down.
+5. **`qs-lock`** — `quickshell -p share/qs/shell/lock.qml`, a user service that is always restarted: the lock
+   screen and the idle timer. The same tree as the shell (`Common`, `Clock`, `Status`, `ClockConfig` read
+   but never written), with nothing of the shell's running in it: no bar, no notifications, no network, no
+   `IpcHandler`. A shell that restarts or crashes does not take the lock with it.
 
 ### Singletons (from each directory's `qmldir`)
 
@@ -120,10 +124,12 @@ Three processes exist:
 - `Displays` — `niri msg --json outputs`, reduced to one rate per whole hertz at each output's current size;
   sets modes with `niri msg output <name> mode WxH@R` and re-applies `display.refreshRates` on start, config
   load and screen changes, asking each saved rate at most once per change so a refused mode can't loop.
-- `Idle` — writes `QS_IDLE_FILE` (hypridle's sourced listeners) from `display.screenOff`: lock and monitors
-  off together, `systemctl suspend` ten minutes later when a laptop battery exists; restarts
-  `hypridle.service` when the text changes, after a 2 s settle so start-up arrivals restart it once. The
-  setting is hidden unless `programs.qs.idle` seeded the file.
+- `Idle` — whether the session has `qs-lock` (`QS_LOCK=1`, from Home Manager's `programs.qs.lock`); the
+  screen-off setting is hidden without it, and the keyboard backlight rests with the screen only with it.
+- `Session` — logind's view of the session's lock, one `gdbus monitor` per process: `locked` is
+  `LockedHint`, which niri keeps (true once a lock holds, and still true after the lock program has died);
+  `lockRequested` is logind's `Lock` signal (`loginctl lock-session`). The bar leaves and arrives by
+  `locked`; `qs-lock` locks on `lockRequested` and, started into a locked session, takes the lock over.
 - `Media` — selects the active MPRIS player and emits `mediaEvent`.
 - `Meter` — live output/input signal (dB-scaled peak, 60 dB range) via `pw-record | qs-meter` taps that
   run while `watchers > 0`; `inputInUse` is true when a program other than the taps or a filter chain
@@ -132,6 +138,19 @@ Three processes exist:
 **`Weather`**
 - `WeatherService` — NWS points/stations/forecast/alerts, Open‑Meteo daily and air quality, GeoClue `where-am-i`.
 - `WeatherAlerts` — converts alerts and imminent precipitation into shell notifications; remembers sent keys.
+
+**`Lock`** (no singletons; instantiated by `lock.qml` in the `qs-lock` process)
+- `LockContext` — the entry shared by every screen, and the check: PAM service `qs-lock` through
+  `PamContext`. The entry leaves the field when submitted and is handed to PAM once. An entry submitted
+  during a check is queued. From the fifth refusal in a row each further one must be waited out (10 s
+  doubling to five minutes); only a right password clears the count.
+- `LockSurface` — one screen's face: the wallpaper out of focus under a veil of the page color, the date
+  over `LockClock`, a greeting by the hour, the entry, and whose session it is.
+- `LockClock` — the time on `Clock/DigitTicker`s at display size (outlines, a slower roll).
+- `LockIdle` — `IdleWatch`es: lock and monitors off at `display.screenOff`, `systemctl suspend` ten minutes
+  later when a laptop battery exists (not with the lid closed on external power), monitors off after a
+  minute while locked. logind `idle` block inhibitors are asked for when the time is up and every minute
+  after.
 
 ## State ownership
 
@@ -274,7 +293,7 @@ calendar's header line grows from the date's height to a button's as the calenda
   (`openProgress`, `hoverProgress`, `presenceP`, `notchAmount`, …) with Tweens rather than `Behavior`s;
   every bar trigger grows by `Theme.hoverZoom` under the pointer through one.
 - Left as fixed shapes on purpose, with durations still scaled by the setting: the cross-fade between two
-  glyphs or digits (`InOutQuad`), and the password prompt's refusal shake. A busy pulse beats at
+  glyphs or digits (`InOutQuad`), and the refusal shake of the password prompt and of the lock screen. A busy pulse beats at
   `Theme.pulseBeat`, a rhythm rather than a transition. The keyboard backlight's fade is hardware, not UI.
 - `Neck.qml` is the surface strip between adjacent bar circles: its cross thickness follows `release`
   (a water‑drop neck letting a circle go as it opens) and `join` (pill→notch fusion), both smoothstepped.
@@ -282,6 +301,9 @@ calendar's header line grows from the date's height to a button's as the calenda
 ## Panel coordination (`ClockBar.qml`)
 
 - One bar per screen; `calendarOpen | controlsOpen | notesOpen | weatherOpen` → `anyOpen`.
+- The bar arrives from its edge (`arrival`, a `Tween` moving the whole scene) when the shell starts and when
+  the session is unlocked, and waits beyond the edge while `Session.locked`. The notch arrives without
+  overshoot, since it must stay on its edge; the pill keeps the spring.
 - `closeExcept(kept)` closes every other panel; the `on*OpenChanged` handlers call it so opening one closes
   the rest. `closePanels()` = `closeExcept(null)`; `closeAll()` also closes the launcher.
 - The secure prompt (`secureShown`, first screen only) and the launcher (`launcherShown`, on
@@ -324,6 +346,16 @@ helper is involved.
 
 **Location**. `LocationServices` can only `systemctl start qs-location-on/off.service`; the polkit rule in
 `nixos-module.nix` allows exactly those two units for a local, active session.
+
+**Lock screen**. The compositor holds the lock (ext-session-lock-v1), not `qs-lock`: niri unlocks only on
+the lock client's own request, keeps the session locked and blank if the client dies, and lets a new
+client take a dead one's place, which is what a restarted `qs-lock` does on finding `LockedHint` set.
+Killing or stopping `qs-lock` therefore never opens the session. The only path to that request is a PAM
+success in `LockContext`; the process has no `IpcHandler`, and logind's `Unlock` signal is ignored. Every
+seat keyboard types into the entry (a hardware key that types the password is a USB keyboard); nothing
+deauthorizes USB devices while locked. The entry is a JS string: it cannot be wiped, so it is dropped as
+early as possible and the service allows no core dumps. Same-uid processes are trusted, as everywhere in
+the shell: one could already read the session's files or ask niri to quit.
 
 **Calendar**. The agenda reads a calendar with whatever login `agenda.user` and `calendar.key` give it
 and only ever sends a REPORT, so a read-only login is enough and is what it should be given. Event text

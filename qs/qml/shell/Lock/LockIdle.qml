@@ -45,7 +45,9 @@ Scope {
 
     IdleWatch {
         id: away
-        watching: ClockConfig.loaded
+        // From the start, at the setting's default until the config is read: a config that cannot be read must
+        // not mean a session that never locks.
+        watching: true
         wait: idle.wait
         respectInhibitors: true
         onIsIdleChanged: {
@@ -103,7 +105,7 @@ Scope {
     }
 
     IdleWatch {
-        watching: ClockConfig.loaded && battery.available
+        watching: battery.available
         wait: idle.wait + idle.sleepAfter
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) Quickshell.execDetached(["sh", "-c", idle.sleepUnlessDocked])
