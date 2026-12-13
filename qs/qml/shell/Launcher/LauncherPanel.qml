@@ -343,15 +343,12 @@ Item {
                             if (event.key === Qt.Key_Escape) {
                                 LauncherState.close()
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                // Enter opens what is highlighted, also on a launcher just opened: its first
+                                // entry is drawn selected, and what looks selected is what Enter means.
                                 if (root.calcSelected)
                                     root.copyResult()
-                                // Nothing typed and nothing chosen: Enter asks for nothing, so it only closes.
-                                else if (root.query === "" && !root.picked) {
-                                    LauncherState.note("Enter with nothing typed")
-                                    LauncherState.close()
-                                } else {
+                                else
                                     root.launch(root.selected)
-                                }
                             } else if (event.key === Qt.Key_Down) {
                                 if (root.calcSelected)
                                     root.calcFocused = false
