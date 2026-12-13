@@ -33,17 +33,22 @@ Singleton {
         return Math.round(rate / 1000)
     }
 
-    // One rate per whole hertz at the current size; of near twins (60 and 59.94 Hz) the exact one, else the
-    // faster.
+    // One rate per whole hertz at the current size. Of near twins (60, 59.997 and 59.94 Hz) the one the
+    // output is running, so that the list shows it as current and choosing it changes nothing; otherwise
+    // the exact one, else the faster.
     function ratesOf(output, size) {
         const byHertz = {}
+        const running = size.refresh_rate
         for (const mode of output.modes || []) {
             if (mode.width !== size.width || mode.height !== size.height)
                 continue
             const key = hertz(mode.refresh_rate)
             const held = byHertz[key]
             const exact = rate => rate % 1000 === 0
-            if (held === undefined || (!exact(held) && (exact(mode.refresh_rate) || mode.refresh_rate > held)))
+            if (held === running)
+                continue
+            if (held === undefined || mode.refresh_rate === running
+                    || (!exact(held) && (exact(mode.refresh_rate) || mode.refresh_rate > held)))
                 byHertz[key] = mode.refresh_rate
         }
         return Object.keys(byHertz).map(key => byHertz[key]).sort((a, b) => b - a)
