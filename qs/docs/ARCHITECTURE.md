@@ -205,9 +205,13 @@ calendar's header line grows from the date's height to a button's as the calenda
   `textSecondary`; `today` for the one active/armed state per surface (an "on" knob, today's date, a chosen
   option's underline, a mic being listened to) with `todayInk` for content on it; `danger`/`dangerMark` only
   for destructive or warning states; `charging` for charging and good air. Never color for decoration.
+- **Black and white on purpose.** The shell is meant to be plain so that it does not take attention: no
+  hue for the active state (`today` is the pencil), none for decoration, and a hue only where something has
+  to be noticed (`danger`, `charging`). Visual interest comes from form, motion and material (the lock's
+  glass), not from color. Julian's rule, 2026-12-12; the wallpaper is black and white for the same reason.
 - **Palettes** (`theme.colors`) fill those functions. `pens` is the shell's own: Uni-ball Signo's colored
-  blacks, lightened for Night — Blue Black is `today`, Bordeaux is `danger`, Green Black is `charging` —
-  with graphite and pencil on Paper. `matugen` fills the same slots from roles generated from the wallpaper
+  blacks, lightened for Night — Bordeaux is `danger`, Green Black is `charging` — with graphite and pencil
+  for the writing; the pencil is also `today`. `matugen` fills the same slots from roles generated from the wallpaper
   (`Common/Matugen`: primary → `today`, error → `danger`, tertiary → `charging`, surface/on-surface → the
   page and its writing), regenerated each time it's chosen and cached in `$XDG_CACHE_HOME/qs-matugen.json`;
   until a scheme exists the pens stand in. Another engine is a new set in `Theme` filling the same slots.

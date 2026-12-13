@@ -180,7 +180,7 @@ Item {
                     label: modelData.name
                     onActivated: grid.chosen(modelData.year, modelData.month, modelData.day)
 
-                    // Today: marked by the blue-black ink alone.
+                    // Today: marked by the active ink alone.
                     Text {
                         anchors.centerIn: parent
                         text: modelData.day

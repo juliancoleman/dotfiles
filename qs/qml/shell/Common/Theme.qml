@@ -17,14 +17,14 @@ QtObject {
 
     // ── The pens ──────────────────────────────────────────────────────────────────────────────────────
     // Paper and the pencil that rules it, and Uni-ball Signo's colored blacks, each with a lightened
-    // night ink for the black page. Color is by function: every ink has one job and only that job.
+    // night ink for the black page. The shell is black and white on purpose: it should not draw the eye,
+    // so a hue is kept for what has to be noticed (danger, charging) and the active state is not one.
+    // Color is by function: every ink has one job and only that job.
     readonly property color paper: "#F2F0EA"
     readonly property color graphite: "#252A2E"
+    // Pencil: secondary writing, and the active or armed state, once per surface.
     readonly property color pencil: "#AEB5B9"
     readonly property color pencilOnPaper: "#646C71"
-    // Blue Black: the active or armed state, once per surface.
-    readonly property color blueBlack: "#3D566E"
-    readonly property color blueBlackLight: "#8AA5C0"
     // Bordeaux: destructive and warning, never decoration.
     readonly property color bordeaux: "#4C1722"
     // Green Black: charging, good air.
@@ -43,8 +43,8 @@ QtObject {
         statusDim: Qt.rgba(0.95, 0.94, 0.92, 0.3),
         lift: Qt.rgba(1, 1, 1, 0.05),
         press: Qt.rgba(1, 1, 1, 0.10),
-        today: blueBlackLight,
-        todayInk: "#111922",
+        today: pencil,
+        todayInk: graphite,
         danger: bordeaux,
         dangerMark: Qt.lighter(bordeaux, 1.6),
         dangerInk: paper,
@@ -61,7 +61,7 @@ QtObject {
         statusDim: Qt.rgba(0.15, 0.16, 0.18, 0.32),
         lift: Qt.rgba(0.15, 0.16, 0.18, 0.05),
         press: Qt.rgba(0.15, 0.16, 0.18, 0.10),
-        today: blueBlack,
+        today: pencilOnPaper,
         todayInk: paper,
         danger: bordeaux,
         dangerMark: bordeaux,
