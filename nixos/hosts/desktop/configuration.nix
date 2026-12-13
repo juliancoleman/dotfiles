@@ -91,8 +91,24 @@ in
       postBuild = "wrapProgram $out/bin/spotify --add-flags --disable-gpu";
     })
     xwayland-satellite
-    # Not in the binary cache: it and its pinned wxwidgets compile here (long build).
-    bambu-studio
+    # Not in the binary cache: it and its pinned wxwidgets compile here (long build); the wrapper
+    # around it does not rebuild it.
+    # On the NVIDIA driver under Wayland its 3D view (plate, models, slice preview) stays a blank
+    # white panel; drawn by Mesa's Zink (OpenGL on top of Vulkan, still on the card) it works.
+    # Upstream: https://github.com/bambulab/BambuStudio/issues/7338. Tried here 2026-12-13 with
+    # these four together; which of them are needed was not narrowed down.
+    (symlinkJoin {
+      name = "${bambu-studio.name}-zink";
+      paths = [ bambu-studio ];
+      nativeBuildInputs = [ makeWrapper ];
+      postBuild = ''
+        wrapProgram $out/bin/bambu-studio \
+          --set __GLX_VENDOR_LIBRARY_NAME mesa \
+          --set __EGL_VENDOR_LIBRARY_FILENAMES /run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json \
+          --set MESA_LOADER_DRIVER_OVERRIDE zink \
+          --set GALLIUM_DRIVER zink
+      '';
+    })
   ];
 
   # Bambu Studio finds a printer on the network by the announcements the printer sends (SSDP, to UDP 1990
