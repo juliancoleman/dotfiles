@@ -107,8 +107,13 @@ Item {
     }
 
     function launch(item) {
-        if (!item)
+        if (!item) {
+            LauncherState.note("Enter with nothing selected: " + results.length + " results for a query of "
+                + query.length + " characters")
             return
+        }
+        // Apps by name; a file or a photo only as that, since the log is no place for what was opened.
+        LauncherState.note("starts " + (item.kind === "app" ? keyOf(item) : "a " + item.kind))
         LauncherState.close()
         if (item.kind === "app")
             AppSearch.launch(item.entry)
@@ -341,10 +346,12 @@ Item {
                                 if (root.calcSelected)
                                     root.copyResult()
                                 // Nothing typed and nothing chosen: Enter asks for nothing, so it only closes.
-                                else if (root.query === "" && !root.picked)
+                                else if (root.query === "" && !root.picked) {
+                                    LauncherState.note("Enter with nothing typed")
                                     LauncherState.close()
-                                else
+                                } else {
                                     root.launch(root.selected)
+                                }
                             } else if (event.key === Qt.Key_Down) {
                                 if (root.calcSelected)
                                     root.calcFocused = false
