@@ -93,10 +93,13 @@ in
     xwayland-satellite
     # Not in the binary cache: it and its pinned wxwidgets compile here (long build); the wrapper
     # around it does not rebuild it.
-    # On the NVIDIA driver under Wayland its 3D view (plate, models, slice preview) stays a blank
-    # white panel; drawn by Mesa's Zink (OpenGL on top of Vulkan, still on the card) it works.
-    # Upstream: https://github.com/bambulab/BambuStudio/issues/7338. Tried here 2026-12-13 with
-    # these four together; which of them are needed was not narrowed down.
+    # On the NVIDIA driver under Wayland its 3D view (plate, models, slice preview) can stay a blank
+    # white panel. Upstream (https://github.com/bambulab/BambuStudio/issues/7338) draws it with
+    # Mesa's Zink instead (OpenGL on top of Vulkan, still on the card); that is what this wrapper sets.
+    # Seen here 2026-12-13: windows started this way mostly showed the view, sometimes only after a
+    # click in it, and one stayed blank until it was closed and opened again with no other Bambu
+    # Studio window open. So this helps but is not proven to be the whole fix; which of the four
+    # settings are needed was not narrowed down either.
     (symlinkJoin {
       name = "${bambu-studio.name}-zink";
       paths = [ bambu-studio ];
