@@ -95,6 +95,10 @@ in
     bambu-studio
   ];
 
+  # Bambu Studio finds a printer on the network by the announcements the printer sends (SSDP, to UDP 1990
+  # by multicast and UDP 2021 by broadcast). Everything after that is the desktop calling the printer.
+  networking.firewall.allowedUDPPorts = [ 1990 2021 ];
+
   # ── Fans ──
   # Discovery mode: the shell's helper finds the nct6797 headers itself and guards with k10temp.
   services.qs.fanControl = {

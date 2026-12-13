@@ -55,8 +55,12 @@ Singleton {
     }
 
     function score(entry, query) {
+        // "bambu studio" finds BambuStudio and "libre office" LibreOffice: a name is also tried with the
+        // spaces taken out of both.
+        const tight = query.replace(/\s+/g, "")
         const best = Math.max(
             fieldScore(entry.name, query, true),
+            tight !== query ? fieldScore(String(entry.name || "").replace(/\s+/g, ""), tight, true) : 0,
             fieldScore(entry.genericName, query) * 0.7,
             Math.max(0, ...entry.keywords.map(k => fieldScore(k, query))) * 0.6,
             fieldScore(entry.comment, query) * 0.35)
