@@ -255,7 +255,14 @@ PanelWindow {
         width: weather.housingItem.visible ? weather.width : 0
         height: weather.housingItem.visible ? weather.height : 0
     }
-    onPlacementChanged: {
+    // The compositor is told the regions when one of them changes and when the surface is made, and a
+    // region only follows its own item's geometry. So whatever moves the housings from outside has to make
+    // the regions be read again: a new placement, the window's size, and the bar arriving from beyond its
+    // edge. Without the last one, a screen that went away and came back while the session was locked left
+    // the bar deaf to clicks after unlocking: the new surface's regions were read with the bar still beyond
+    // the edge, and nothing changed them when it came in. Only the weather, whose stand-in moves with it,
+    // answered (seen 2026-12-13 on the desktop, whose monitor drops out when it sleeps).
+    function rereadMask() {
         maskItem = null
         controlsMask = null
         secureMask = null
@@ -271,6 +278,16 @@ PanelWindow {
             launcherMask = launcher.housingItem
         })
     }
+    onPlacementChanged: rereadMask()
+    // Once the move has come to rest, not on every frame of it.
+    Timer {
+        id: maskSettle
+        interval: 120
+        onTriggered: root.rereadMask()
+    }
+    onArrivalChanged: maskSettle.restart()
+    onWidthChanged: maskSettle.restart()
+    onHeightChanged: maskSettle.restart()
 
     mask: Region {
         item: root.maskItem
