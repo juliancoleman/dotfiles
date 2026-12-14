@@ -37,6 +37,13 @@ function scalar(written) {
     return /^\[.*\]$/.test(text) ? "" : text
 }
 
+// A title is markdown (the tracker draws it so); the task list is plain text. Links keep their label,
+// and the marks for emphasis and code go.
+function plain(text) {
+    return text.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/[*_`]|==/g, "").replace(/\s+/g, " ").trim()
+}
+
 // The titles of the issues whose status is one of `lanes`, in the order of `lanes`, then by `order`
 // (absent counts as 0), then by the number in the identifier. `listing` is what `command` printed. A note
 // that is not named as an issue, has no closed block of properties at its top, or has no title is left out.
@@ -80,5 +87,5 @@ function tasks(listing, lanes) {
     }
     issues.sort((a, b) => a.lane - b.lane || a.order - b.order || a.number - b.number
         || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
-    return issues.map(issue => issue.title)
+    return issues.map(issue => plain(issue.title))
 }
