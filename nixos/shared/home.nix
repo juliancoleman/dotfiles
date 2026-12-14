@@ -45,6 +45,12 @@ in
       setupWizard = false;
     };
   };
+  # What every session is told before it starts: a note in the vault, so it is private, the same on both
+  # computers (Syncthing), and Julian can read and change it. omp reads its user-level AGENTS.md from
+  # here; a link straight to the note keeps the note the only copy. Memories proper are off
+  # (`memory.backend`), see the tracker's issue on sharing them.
+  home.file.".omp/agent/AGENTS.md".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/obsidian-vault/Home setup/Assistant.md";
   # ── Shell ──────────────────────────────────────────────────────
   programs.fish = {
     enable = true;
