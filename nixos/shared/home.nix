@@ -32,6 +32,7 @@ in
   imports = [
     inputs.omp.homeManagerModules.default
     inputs.qs.homeManagerModules.default
+    ./obsidian-plugins.nix
   ];
   # -- OMP --------------------------------------------------------
   # The module rewrites ~/.omp/agent/config.yml from these settings at every Home Manager activation
