@@ -108,6 +108,17 @@ class Export(unittest.TestCase):
         self.run_export()
         self.assertEqual(self.events(), [])
 
+    def test_a_deleted_issue_gives_none_and_comes_back_when_restored(self):
+        self.put("HOME-13", title="Deleted", status="Doing", due="2026-12-20")
+        self.run_export()
+        self.assertEqual(self.events(), ["tracker-HOME-13.ics"])
+        self.put("HOME-13", title="Deleted", status="Doing", due="2026-12-20", deleted="2026-12-14T16:00")
+        self.run_export()
+        self.assertEqual(self.events(), [])
+        self.put("HOME-13", title="Deleted", status="Doing", due="2026-12-20")
+        self.run_export()
+        self.assertEqual(self.events(), ["tracker-HOME-13.ics"])
+
     def test_without_settings_completed_decides(self):
         self.put("HOME-5", title="Closed", status="Done", due="2026-12-20", completed="2026-12-15T08:02")
         self.put("HOME-6", title="Open", status="Done", due="2026-12-20")

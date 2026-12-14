@@ -7,8 +7,8 @@
 // quotes with JSON's escapes, or in single quotes with `''` for a quote. Values are text; nothing here
 // guesses a type, so a title of `yes` or `14:30` stays what was written.
 
-// The properties the agenda reads.
-var read = ["title", "status", "order"]
+// The properties the agenda reads. `deleted` is Cairn's soft delete: the note stays, and is no task.
+var read = ["title", "status", "order", "deleted"]
 
 // The command whose output `tasks` reads: every line of every note in `folder` that opens or closes the
 // properties or sets one of `read`, as grep prints them, `HOME-12.md:2:title: Fix the light`. The line
@@ -46,7 +46,8 @@ function plain(text) {
 
 // The titles of the issues whose status is one of `lanes`, in the order of `lanes`, then by `order`
 // (absent counts as 0), then by the number in the identifier. `listing` is what `command` printed. A note
-// that is not named as an issue, has no closed block of properties at its top, or has no title is left out.
+// that is not named as an issue, has no closed block of properties at its top, has no title, or is
+// deleted is left out.
 function tasks(listing, lanes) {
     const notes = []
     let note = null
@@ -79,7 +80,7 @@ function tasks(listing, lanes) {
         const title = (found.values.title || "").trim()
         const status = found.values.status || ""
         const lane = status === "" ? -1 : lanes.indexOf(status)
-        if (!identifier || !found.whole || title === "" || lane < 0)
+        if (!identifier || !found.whole || title === "" || lane < 0 || (found.values.deleted || "").trim() !== "")
             continue
         const order = Number(found.values.order || 0)
         issues.push({ title: title, lane: lane, order: isFinite(order) ? order : 0,

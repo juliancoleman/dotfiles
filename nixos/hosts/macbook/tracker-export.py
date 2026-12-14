@@ -10,7 +10,8 @@ Rules:
   the `board-*.ics` it wrote when the tasks were cards on a board, which it removes.
 - An issue is open unless the plugin's settings give its status the type `completed`
   or `canceled`. Without the settings, or for a status they do not name, an issue
-  with `completed` set is closed.
+  with `completed` set is closed. An issue with `deleted` set (Cairn's soft delete;
+  the note stays) counts as gone.
 - An event edited on a phone is put back as the issue has it on the next run.
 """
 
@@ -78,6 +79,8 @@ def status_types(settings):
 
 
 def is_open(properties, types):
+    if properties.get("deleted"):
+        return False
     kind = types.get(properties.get("status", ""))
     if kind is None:
         return "completed" not in properties
