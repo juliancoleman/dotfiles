@@ -16,9 +16,9 @@ let
   storage = "/var/lib/radicale/collections";
   collections = "${storage}/collection-root/${davUser}";
   vaultContacts = "/home/julian/obsidian-vault/Contacts";
-  # The tracker's issue notes, and the plugin's settings that say which statuses count as open.
+  # The tracker's issue notes, and Cairn's settings that say which statuses count as open.
   vaultIssues = "/home/julian/obsidian-vault/Tracker/Issues";
-  vaultTrackerSettings = "/home/julian/obsidian-vault/.obsidian/plugins/tracker/data.json";
+  vaultTrackerSettings = "/home/julian/obsidian-vault/.obsidian/plugins/cairn-tracker/data.json";
   tlsDir = "/var/lib/home-tls";
 
   exportPython = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);

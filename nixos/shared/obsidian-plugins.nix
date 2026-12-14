@@ -13,7 +13,7 @@
 #
 #   nix store prefetch-file https://github.com/<repo>/releases/download/<tag>/main.js
 #
-# Our own plugins (`tracker`, ~/code/obsidian-tracker) have no home on a server yet. Until they do, they
+# Our own plugins (Cairn, id `cairn-tracker`, ~/code/cairn) have no home on a server yet. Until they do, they
 # reach the vault by `bun run deploy` in their repository and the other devices by Syncthing, and are only
 # switched on here. Once they are hosted, each becomes an entry of its own here, fetched at a commit.
 { lib, pkgs, ... }:
@@ -61,10 +61,10 @@ let
     }
   ];
 
-  enabled = map (plugin: plugin.id) pinned ++ [ "tracker" ];
+  enabled = map (plugin: plugin.id) pinned ++ [ "cairn-tracker" ];
   # Plugins that are gone: taken off the list so that Obsidian does not look for them. `board` was the
-  # tracker's first form, for a day.
-  retired = [ "board" ];
+  # tracker's first form, for a day; `tracker` its id until it was named Cairn (2026-12-14).
+  retired = [ "board" "tracker" ];
 
   sync = pkgs.writeShellApplication {
     name = "obsidian-plugins-sync";
