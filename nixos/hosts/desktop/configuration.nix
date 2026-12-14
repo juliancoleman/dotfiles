@@ -136,6 +136,20 @@ in
   home-manager.users.julian = { pkgs, lib, config, ... }: {
     home.packages = [ pkgs.whatsapp-electron ];
 
+    # omp's long-term memory, kept and worked on this machine: finished turns are stored in a local
+    # database and what is relevant is recalled into a new session's first turn. A model on the computer
+    # (815 MB, fetched once with `omp tiny-models download lfm2-1.2b`) does the extracting, and the empty
+    # fallback chain keeps it from ever falling through to a paid one. One bank for everything: sessions
+    # here start in many directories and are all about the same household. Desktop only until it has been
+    # seen to work; not retroactive (the backend that reads past sessions, `local`, uses the default
+    # model). Tried first 2026-12-14.
+    programs.omp.settings = {
+      memory.backend = "mnemopi";
+      mnemopi.scoping = "global";
+      modelRoles.memory = "local/lfm2-1.2b";
+      retry.fallbackChains.memory = [ ];
+    };
+
     # Official Signal AppImage — self-updating; avoids stale nixpkgs auth failures. x86_64 only.
     home.activation.installSignalAppImage = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       set -eu
