@@ -154,8 +154,8 @@ nor rewritten into the file. Keys and accepted values (defaults from `config/def
 | `launcher.photos` | `""` or `http(s)://host[:port]` | `""` | Immich library the launcher searches for photos (set by hand; the API key goes in `photos.key` beside this file) |
 | `agenda.calendar` | `""` or the `http(s)://…` URL of a CalDAV calendar collection | `""` | Calendar whose events the open calendar lists under the month for the chosen day, with a dot on each day that has any (set by hand, with `agenda.user`; the password goes in `calendar.key` beside this file, mode 600). The server must answer a `calendar-query` REPORT with `expand` (Radicale does) |
 | `agenda.user` | string without spaces or `:` | `""` | User to sign in to that calendar as; a login that can only read is enough |
-| `agenda.board` | `""` or a path (`~/…` allowed) | `""` | An Obsidian Kanban board note whose cards the open calendar lists beside the month, as tasks |
-| `agenda.lanes` | list of lane names | `["Doing", "Next"]` | Which of the board's lanes are listed, in the board's order |
+| `agenda.tracker` | `""` or a path (`~/…` allowed) | `""` | An Obsidian tracker folder (the one holding `Issues/`, one note per issue) whose issues the open calendar lists beside the month, as tasks, by their titles |
+| `agenda.lanes` | list of status names | `["Doing", "Next"]` | The statuses whose issues are listed, in this order; within a status by the issue's `order`, then by its number |
 | `status.batteryPercentage` | `always` `low` | `low` | When the battery percentage is shown |
 | `notifications.doNotDisturb` | bool | `false` | No peek card, no badge; notifications still queue |
 | `weather.enabled` | bool | `true` | Show the weather circle |

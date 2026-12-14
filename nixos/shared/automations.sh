@@ -13,8 +13,8 @@
 #   What the agent should do, in plain words.
 #
 # Each run is one `omp -p` under automation@.service, which cannot become root and can write only to the
-# vault's "Home setup" folder: an automation looks and reports, it does not change the machine. Its answer
-# is saved as "<vault>/Home setup/Reports/<name>.md", replacing the previous one.
+# vault's "Home setup" folder and the tracker's issues: an automation looks and reports, it does not change
+# the machine. Its answer is saved as "<vault>/Home setup/Reports/<name>.md", replacing the previous one.
 #
 #   automations list          every automation: on or off, when it next runs, when it last ran
 #   automations run <name>    run one now, whatever its schedule says
@@ -25,6 +25,8 @@ set -euo pipefail
 vault="$HOME/obsidian-vault/Home setup"
 notes="$vault/Automations"
 reports="$vault/Reports"
+# Where an automation may add an issue for Julian (the tracker plugin's notes; one file per issue).
+issues="$HOME/obsidian-vault/Tracker/Issues"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/automations"
 host=$(hostname)
 
@@ -144,9 +146,12 @@ whole report in plain Markdown: what needs attention first, each finding with th
 and its relevant output) and a suggested action, then what was checked and found fine, then what you could
 not check and why. No preamble.
 
-If, and only if, something needs Julian to act, add one card for it under the heading \"## Next\" in
-\"$vault/Board.md\": a single line starting with \"- [ ] \", details as tab-indented lines under it.
-Change nothing else on the board, and do not add a card that is already there.
+If, and only if, something needs Julian to act, add one issue for it to the tracker: a new note in
+\"$issues\", named HOME-<n>.md with <n> one more than the highest number there. It starts with a line
+\"---\", then \"title: \" and the title on one line in double quotes (a quote inside it as \\\"), then
+\"status: Next\", then \"created: \" and the time now as YYYY-MM-DDTHH:MM, then a line \"---\", and under
+that the details as Markdown. Change no other note there, and do not add an issue for something that
+already has one.
 
 The task:
 

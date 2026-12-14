@@ -13,8 +13,8 @@
 #
 #   nix store prefetch-file https://github.com/<repo>/releases/download/<tag>/main.js
 #
-# Our own plugins (`board`, ~/code/obsidian-board) have no home on a server yet. Until they do, they reach
-# the vault by `bun run deploy` in their repository and the other devices by Syncthing, and are only
+# Our own plugins (`tracker`, ~/code/obsidian-tracker) have no home on a server yet. Until they do, they
+# reach the vault by `bun run deploy` in their repository and the other devices by Syncthing, and are only
 # switched on here. Once they are hosted, each becomes an entry of its own here, fetched at a commit.
 { lib, pkgs, ... }:
 let
@@ -61,7 +61,10 @@ let
     }
   ];
 
-  enabled = map (plugin: plugin.id) pinned ++ [ "board" ];
+  enabled = map (plugin: plugin.id) pinned ++ [ "tracker" ];
+  # Plugins that are gone: taken off the list so that Obsidian does not look for them. `board` was the
+  # tracker's first form, for a day.
+  retired = [ "board" ];
 
   sync = pkgs.writeShellApplication {
     name = "obsidian-plugins-sync";
@@ -76,13 +79,14 @@ let
             || install -D -m 644 "${release plugin}/$file" "$config/plugins/${plugin.id}/$file"
         done
       '') pinned}
-      # Only ever add to the list, and only write when something is missing: a plugin switched on by hand
-      # stays, and an unchanged list gives Syncthing nothing to argue about.
+      # Only write when something is missing or retired: a plugin switched on by hand stays, and an
+      # unchanged list gives Syncthing nothing to argue about.
       list="$config/community-plugins.json"
       [ -s "$list" ] || printf '[]' > "$list"
       want=${lib.escapeShellArg (builtins.toJSON enabled)}
-      if ! jq -e --argjson want "$want" '($want - .) == []' "$list" > /dev/null; then
-        jq --argjson want "$want" '. + ($want - .)' "$list" > "$list.new"
+      retired=${lib.escapeShellArg (builtins.toJSON retired)}
+      if ! jq -e --argjson want "$want" --argjson retired "$retired" '($want - .) == [] and (. - $retired) == .' "$list" > /dev/null; then
+        jq --argjson want "$want" --argjson retired "$retired" '(. - $retired) as $kept | $kept + ($want - $kept)' "$list" > "$list.new"
         mv "$list.new" "$list"
       fi
     '';

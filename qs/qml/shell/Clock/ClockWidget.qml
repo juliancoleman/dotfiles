@@ -92,10 +92,10 @@ Item {
     readonly property real sideDateSpan: trailing > 0 || leading > 0
         ? Math.max(vFace.sideDateBlock, columnHeight) : vFace.sideDateBlock
     // The agenda (Agenda/AgendaService), each part there when the config names it: a calendar's events under
-    // the month, a board's tasks beside it, on the screen's side of it along a side bar and to its right
+    // the month, a tracker's tasks beside it, on the screen's side of it along a side bar and to its right
     // under a top or bottom one.
     readonly property bool eventsShown: AgendaService.hasCalendar
-    readonly property bool tasksShown: AgendaService.hasBoard
+    readonly property bool tasksShown: AgendaService.hasTracker
     readonly property real tasksWidth: tasksShown ? Theme.px(196) : 0
     // The gutter between the month and the tasks, with a rule down its middle.
     readonly property real tasksGap: tasksShown ? 2 * Theme.px(10) + Theme.line : 0

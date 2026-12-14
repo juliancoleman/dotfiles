@@ -5,17 +5,23 @@ import Quickshell
 import Quickshell.Io
 import ".."
 import "../Common"
+import "issues.js" as Issues
 
-// What the calendar lists beside the month: the events of a CalDAV calendar and the cards of a Kanban
-// board note. Each is off until the config names it (`agenda.calendar` with `agenda.user`, `agenda.board`).
+// What the calendar lists beside the month: the events of a CalDAV calendar and the issues of an Obsidian
+// tracker folder. Each is off until the config names it (`agenda.calendar` with `agenda.user`,
+// `agenda.tracker`).
 //
 // Events come from one REPORT for last month through the next twelve, asked with `expand`, so the server
 // works out the repeats and the shell never reads a recurrence rule. curl reads the password from
 // `calendar.key` beside the config file, so it is never in this process or on a command line. The last
 // answer is kept on disk and shown until the server answers again: a server that is asleep empties nothing.
 //
-// Cards are read from the note itself, in the form the Obsidian Kanban plugin writes: a lane is a `##`
-// heading, a card an unticked `- [ ]` line under it. The cards of the chosen lanes are the tasks.
+// Tasks are the tracker's issues, one note each in `<tracker>/Issues`, whose status is one of
+// `agenda.lanes` (`issues.js` reads them). A `FileView` reads and watches one file, and a folder of some
+// hundred notes would need one each and something to list them, so the notes are read by one `grep` that
+// prints only the lines the agenda uses, a few milliseconds for all of them. `gio monitor` (inotify
+// underneath, from the glib already on the shell's PATH) says when: it prints a line whenever a note is
+// added, changed, renamed or removed, and notices a folder that appears only later, so nothing is polled.
 Singleton {
     id: root
 
@@ -23,9 +29,10 @@ Singleton {
     readonly property string user: ClockConfig.agendaUser
     readonly property var lanes: ClockConfig.agendaLanes
     readonly property bool hasCalendar: calendarUrl !== "" && user !== ""
-    readonly property string boardFile: ClockConfig.agendaBoard.replace(/^~(?=\/)/, Quickshell.env("HOME") || "")
-    readonly property bool hasBoard: boardFile !== ""
-    readonly property bool enabled: hasCalendar || hasBoard
+    readonly property string issuesFolder: ClockConfig.agendaTracker === "" ? ""
+        : ClockConfig.agendaTracker.replace(/^~(?=\/)/, Quickshell.env("HOME") || "") + "/Issues"
+    readonly property bool hasTracker: issuesFolder !== ""
+    readonly property bool enabled: hasCalendar || hasTracker
     readonly property string keyFile: ClockConfig.path.slice(0, ClockConfig.path.lastIndexOf("/") + 1) + "calendar.key"
     readonly property int requestTimeout: 10
     // Asked again when the calendar opens, if the last answer is older than this (ms), and on a timer.
@@ -36,8 +43,11 @@ Singleton {
 
     // "2026-12-05" → that day's events in reading order: [{ title, allDay, start, end }], times in ms.
     property var days: ({})
-    // The cards in the chosen lanes, in the board's order, as their titles.
+    // The titles of the issues in the chosen statuses, in the order `Issues.tasks` gives them.
     property var tasks: []
+    property bool reading: false
+    // A note changed, or the config did, while the notes were being read: what was read is not shown.
+    property bool stale: false
     property real askedAt: 0
     property bool asking: false
     property bool storeLoaded: false
@@ -46,7 +56,9 @@ Singleton {
 
     onCalendarUrlChanged: reset()
     onUserChanged: reset()
-    onLanesChanged: readBoard()
+    onLanesChanged: readIssues()
+    onIssuesFolderChanged: watch()
+    Component.onCompleted: watch()
 
     function key(date) {
         const pad = n => (n < 10 ? "0" : "") + n
@@ -55,8 +67,8 @@ Singleton {
 
     // Called as the calendar opens.
     function wake() {
-        if (hasBoard)
-            board.reload()
+        if (hasTracker)
+            readIssues()
         if (Date.now() - askedAt > freshFor)
             refresh()
     }
@@ -240,37 +252,39 @@ Singleton {
         days = next
     }
 
-    // A card's first line without its Markdown: no date marks, links as their labels, no emphasis.
-    function plain(text) {
-        return text.replace(/@@?\{[^}]*\}/g, "").replace(/@\[\[[^\]]*\]\]/g, "")
-            .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-            .replace(/[*_`]|==/g, "").replace(/\s+/g, " ").trim()
-    }
-
-    function readBoard() {
-        if (!hasBoard) {
-            tasks = []
+    function readIssues() {
+        if (reading) {
+            stale = true
             return
         }
-        const cards = []
-        let wanted = false
-        for (const line of board.text().split("\n")) {
-            // The plugin's settings and the archive end the board.
-            if (line.startsWith("%% kanban:settings") || line.trim() === "***")
-                break
-            const lane = /^## +(.+?)\s*$/.exec(line)
-            if (lane) {
-                wanted = lanes.indexOf(lane[1]) >= 0
-                continue
-            }
-            if (!wanted)
-                continue
-            const card = /^- \[ \] (.*)$/.exec(line)
-            const title = card ? plain(card[1]) : ""
-            if (title !== "")
-                cards.push(title)
+        // Asked of the folder, not of `hasTracker`: this also runs as the folder changes, before what is
+        // bound to it has followed.
+        if (issuesFolder === "") {
+            if (tasks.length > 0)
+                tasks = []
+            return
         }
-        tasks = cards
+        reading = true
+        stale = false
+        run(Issues.command(issuesFolder), function (text) {
+            root.reading = false
+            if (root.stale) {
+                root.readIssues()
+                return
+            }
+            // The list is drawn again only when it differs: most changes in the folder are not to it.
+            const found = Issues.tasks(text, root.lanes)
+            if (JSON.stringify(found) !== JSON.stringify(root.tasks))
+                root.tasks = found
+        })
+    }
+
+    // Watches the folder the config names now. The watcher in place is ended and the next one starts from
+    // `again`, as it does when one ends by itself.
+    function watch() {
+        watcher.running = false
+        again.restart()
+        readIssues()
     }
 
     // `done` gets everything the command printed.
@@ -291,14 +305,35 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    FileView {
-        id: board
-        path: root.boardFile
-        watchChanges: true
-        printErrors: false
-        onLoaded: root.readBoard()
-        onLoadFailed: root.tasks = []
-        onFileChanged: reload()
+    // The watch on the issues' folder. Once it is in place the notes are read again, for what changed
+    // between the last reading and then.
+    Process {
+        id: watcher
+        command: ["gio", "monitor", "-d", root.issuesFolder]
+        stdout: SplitParser {
+            onRead: gather.start()
+        }
+        onStarted: root.readIssues()
+        onExited: code => {
+            // `watch` has `again` running before it ends a watcher; one that ended by itself is worth a line.
+            if (!again.running)
+                console.warn("qs agenda: the watch on", root.issuesFolder, "ended, exit", code)
+            again.restart()
+        }
+    }
+
+    Timer {
+        id: again
+        interval: 2000
+        onTriggered: watcher.running = root.hasTracker
+    }
+
+    // One change to a note is several lines from gio, and a sync is many notes: what arrives within this
+    // time is one reading. Started, not restarted, so a long run of changes cannot put the reading off.
+    Timer {
+        id: gather
+        interval: 200
+        onTriggered: root.readIssues()
     }
 
     // The last answer, for the time before the server has answered and while it cannot.

@@ -91,8 +91,12 @@ These processes exist:
   answer is over a minute old or failed. It is a `curl` that reads the password from `calendar.key` beside
   the config file (`--variable key@… --expand-user`). A time written in a named zone is turned into a
   moment by `date` (`TZ="…"`), since the QML engine knows no zones. Events are filed by day (`days`), which
-  the month grid reads for its dots. Tasks (`agenda.board`, `agenda.lanes`): the unticked cards of an
-  Obsidian Kanban note's lanes, read from the file and again whenever it changes.
+  the month grid reads for its dots. Tasks (`agenda.tracker`, `agenda.lanes`): the issues of an Obsidian
+  tracker folder, one note each in `<tracker>/Issues` with its properties between `---` lines, whose
+  `status` is one of the lanes; listed by `title`, in the lanes' order, then by `order`, then by the
+  identifier's number. One `grep` prints the three properties' lines of every note and `Agenda/issues.js`
+  reads them line by line, values as text (no YAML is parsed); a long-lived `gio monitor` on the folder
+  says when to read again, and the calendar opening does too.
 
 **`Settings`**
 - `SettingsModel` — every setting's control, `get`/`set` against `ClockConfig`, shared by pages and launcher.
@@ -287,11 +291,11 @@ calendar's header line grows from the date's height to a button's as the calenda
 - **The month and its agenda.** The open calendar is a month. A calendar's events go under it, in its
   own column: an "Events" caption that names the chosen day, then that day's events. A day with events
   carries a dot, and a day is then a `HoverButton` (not a Tab stop: the arrow keys turn months): the
-  chosen day wears a ring, today keeps its ink. A board's cards go in a second column beside the month
+  chosen day wears a ring, today keeps its ink. A tracker's issues go in a second column beside the month
   across a vertical rule, headed "Tasks" on the month header's line and rule; along a side bar the month
   keeps the side next to the time, under a top or bottom bar the tasks are to its right. The panel is as
   tall as the taller column asks, up to `ClockWidget.agendaLimit`, past which that column scrolls; the
-  month never moves. Events lead with their time, cards with an open circle; neither is pressed, so
+  month never moves. Events lead with their time, tasks with an open circle; neither is pressed, so
   neither is a row. Without an agenda the calendar is drawn as it always was.
 - **Ring readouts.** A live 0..1 reading (meter, usage, battery) may ring its glyph (`Status/StatusArc`);
   never the setpoint its own slider already shows.

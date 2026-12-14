@@ -3,7 +3,7 @@ import ".."
 import "../Common"
 import "../Control"
 
-// Beside the month: the board's cards. Its heading sits on the same line and rule as the month's.
+// Beside the month: the tracker's issues. Its heading sits on the same line and rule as the month's.
 // Nothing here is pressed; it is read.
 Item {
     id: pane
@@ -11,11 +11,11 @@ Item {
     required property Item clock
     readonly property int lineGap: Theme.px(6)
     readonly property int columnGap: Theme.px(8)
-    // What the column would need to show every card without scrolling; the clock makes room up to a limit.
+    // What the column would need to show every task without scrolling; the clock makes room up to a limit.
     readonly property real fullHeight: clock.monthHeaderH + 6 + page.implicitHeight
 
     FontMetrics {
-        id: cardFace
+        id: taskFace
         font.family: Theme.fontFamily
         font.pixelSize: Theme.textLabel
     }
@@ -75,14 +75,14 @@ Item {
                 model: AgendaService.tasks
 
                 Item {
-                    id: card
+                    id: task
                     required property string modelData
                     width: page.width
-                    implicitHeight: cardTitle.implicitHeight
+                    implicitHeight: taskTitle.implicitHeight
 
                     // An open circle, the way an undone thing is marked on paper.
                     Rectangle {
-                        y: Math.round((cardFace.height - height) / 2)
+                        y: Math.round((taskFace.height - height) / 2)
                         width: Theme.px(6)
                         height: width
                         radius: width / 2
@@ -92,10 +92,10 @@ Item {
                     }
 
                     Text {
-                        id: cardTitle
+                        id: taskTitle
                         x: Theme.px(6) + pane.columnGap
                         width: parent.width - x
-                        text: card.modelData
+                        text: task.modelData
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         maximumLineCount: 2

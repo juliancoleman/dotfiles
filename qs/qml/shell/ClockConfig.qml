@@ -27,11 +27,11 @@ Singleton {
     // The Immich library the launcher searches for photos, as "http://host:port"; empty for none.
     property string photosUrl: ""
     // The calendar's agenda (Agenda/AgendaService), each part off while empty: the CalDAV calendar whose
-    // events it lists, as its collection's URL, with the user to sign in as; the Kanban board note whose
-    // cards it lists, as a path; and which of the board's lanes.
+    // events it lists, as its collection's URL, with the user to sign in as; the Obsidian tracker folder
+    // whose issues it lists as tasks, as a path; and the statuses an issue is listed in, in the list's order.
     property string agendaCalendar: ""
     property string agendaUser: ""
-    property string agendaBoard: ""
+    property string agendaTracker: ""
     property var agendaLanes: ["Doing", "Next"]
     property int duration: 250
     property real springOvershoot: 2
@@ -156,7 +156,7 @@ Singleton {
                               raw => typeof raw === "string" && /^(https?:\/\/\S+)?$/.test(raw), "", agendaCalendar)
         agendaUser = pick("agenda.user", agenda.user, raw => typeof raw === "string" && /^[^\s:]*$/.test(raw), "",
                           agendaUser)
-        agendaBoard = pick("agenda.board", agenda.board, raw => typeof raw === "string", "", agendaBoard)
+        agendaTracker = pick("agenda.tracker", agenda.tracker, raw => typeof raw === "string", "", agendaTracker)
         const nextLanes = pick("agenda.lanes", agenda.lanes,
                                raw => Array.isArray(raw) && raw.every(lane => typeof lane === "string"),
                                ["Doing", "Next"], agendaLanes)

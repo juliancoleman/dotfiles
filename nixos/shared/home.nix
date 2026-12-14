@@ -160,8 +160,8 @@ in
 
   # ── Automations ────────────────────────────────────────────────
   # One unattended agent run. It may look at everything the user can and write a report into the vault,
-  # and nothing else: no root (sudo is refused), every folder read-only but the vault's "Home setup",
-  # the agent's own state and caches.
+  # and nothing else: no root (sudo is refused), every folder read-only but the vault's "Home setup", the
+  # tracker's issues (to add one when something needs doing), the agent's own state and caches.
   systemd.user.services."automation@" = {
     Unit.Description = "Automation: %I";
     Service = {
@@ -174,7 +174,9 @@ in
       ProtectHome = "read-only";
       PrivateTmp = true;
       StateDirectory = "automations";
-      ReadWritePaths = [ "%h/.omp" "%h/.cache" ''-"%h/obsidian-vault/Home setup"'' ];
+      ReadWritePaths = [
+        "%h/.omp" "%h/.cache" ''-"%h/obsidian-vault/Home setup"'' ''-"%h/obsidian-vault/Tracker/Issues"''
+      ];
     };
   };
   # Every quarter hour: start whichever automations are due on this machine, one after the other.
