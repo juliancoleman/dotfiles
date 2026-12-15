@@ -25,6 +25,9 @@ Rectangle {
     // row's.
     property var actions: []
     signal actionTriggered(string id)
+    // An item of the row's own between the text and the actions (an app's readings), as wide as it asks;
+    // the text gives way to it.
+    property Component aside: null
     property string motion: "spring"
 
     implicitHeight: Theme.listRowHeight
@@ -105,7 +108,7 @@ Rectangle {
     Column {
         anchors.left: glyph.right
         anchors.leftMargin: row.marked ? Theme.px(10) : 0
-        anchors.right: actionRow.visible ? actionRow.left : mark.left
+        anchors.right: asideSlot.active ? asideSlot.left : actionRow.visible ? actionRow.left : mark.left
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         spacing: 1
@@ -129,6 +132,15 @@ Rectangle {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.textCaption
         }
+    }
+
+    Loader {
+        id: asideSlot
+        anchors.right: actionRow.visible ? actionRow.left : mark.left
+        anchors.rightMargin: Theme.px(4)
+        anchors.verticalCenter: parent.verticalCenter
+        active: row.aside !== null
+        sourceComponent: row.aside
     }
 
     Row {

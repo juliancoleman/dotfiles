@@ -10,7 +10,8 @@ import "../Secure"
 // leave helpers that were re-parented, or moved into a scope of their own, and those block the next
 // launch. Processes are tied together by what survives that: the scope they were started in, their
 // session id, and parentage. Quitting signals every process of the app. Read from /proc and niri while
-// `watchers > 0`.
+// `watchers > 0`; only the CPU sampler runs all the time, since a median over the last hour needs the
+// hour.
 Singleton {
     id: root
 
@@ -21,10 +22,42 @@ Singleton {
     // [{ unit, name, about }]: running services that are not part of the desktop itself.
     property var services: []
     property string signature: ""
+    // { <app key>: { memory, cpu, minutes } }, kept apart from `apps` so a reading that moves does not
+    // rebuild the rows. `memory` is bytes (NaN until weighed), `cpu` the median share of the whole machine
+    // over the last hour (NaN until one interval has passed since the app started), `minutes` since its
+    // first process started.
+    property var usage: ({})
 
-    // Every process of this user under the user manager, with its parent, session and cgroup; the shell's
-    // own pid; niri's windows; the running services with where each unit file lives.
+    // The kernel reports process times in USER_HZ, which is 100 on every architecture Linux runs on.
+    readonly property int hz: 100
+    // CPU interval length and how far back the median looks, in seconds.
+    readonly property int sampleEvery: 30
+    readonly property int history: 3600
+    // How often memory is weighed while a page shows it, in seconds: PSS walks every page table of the app,
+    // about a second of kernel time for a browser and a few Electron apps together.
+    readonly property int weighEvery: 15
+    // Pages showing the readings. The grid polls too, for its count, but weighs nothing.
+    property int readers: 0
+
+    // From the last reading: seconds since boot, and each scoped process's start in ticks since boot.
+    property real now: 0
+    property var starts: ({})
+    // Bytes of PSS per pid, from the last weighing.
+    property var pss: ({})
+    property real weighedAt: -Infinity
+    property int cores: 1
+    // pid -> { ticks, start } from the last CPU sample, and when it was taken (seconds since boot).
+    property var lastTicks: ({})
+    property real lastSampleAt: -1
+    // [{ from, to, used: { pid: ticks } }], oldest first: each interval of the last hour with the CPU time
+    // every process that lived through it used, the idle ones left out.
+    property var spans: []
+
+    // Every process of this user under the user manager, with its parent, session, start and cgroup; the
+    // shell's own pid; the time since boot; niri's windows; the running services with where each unit
+    // file lives.
     readonly property string collector: "printf '@@shell %s\\n' \"$PPID\"\n"
+        + "read -r up _ < /proc/uptime; printf '@@uptime %s\\n' \"$up\"\n"
         + "for d in /proc/[0-9]*; do\n"
         + "  [ -O \"$d\" ] || continue\n"
         + "  IFS= read -r cg < \"$d/cgroup\" 2>/dev/null || continue\n"
@@ -32,7 +65,7 @@ Singleton {
         + "  IFS= read -r st < \"$d/stat\" 2>/dev/null || continue\n"
         + "  IFS= read -r comm < \"$d/comm\" 2>/dev/null || continue\n"
         + "  set -- ${st##*) }\n"
-        + "  printf '%s\\t%s\\t%s\\t%s\\t%s\\n' \"${d#/proc/}\" \"$2\" \"$4\" \"${cg#*user@*.service/}\" \"$comm\"\n"
+        + "  printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' \"${d#/proc/}\" \"$2\" \"$4\" \"${20}\" \"${cg#*user@*.service/}\" \"$comm\"\n"
         + "done\n"
         + "printf '@@windows\\n'; niri msg --json windows 2>/dev/null; printf '\\n@@services\\n'\n"
         + "systemctl --user show -p Id -p FragmentPath -p Description $(systemctl --user list-units --type=service"
@@ -76,6 +109,7 @@ Singleton {
     function parse(text) {
         const procs = []
         let shellPid = 0
+        let uptime = 0
         let windows = []
         const about = {}
         const linked = []
@@ -85,6 +119,8 @@ Singleton {
         for (const line of text.split("\n")) {
             if (line.startsWith("@@shell ")) {
                 shellPid = Number(line.slice(8))
+            } else if (line.startsWith("@@uptime ")) {
+                uptime = Number(line.slice(9))
             } else if (line === "@@windows") {
                 part = "windows"
             } else if (line === "@@services") {
@@ -106,10 +142,10 @@ Singleton {
                     unit = {}
                 }
             } else if (line !== "") {
-                const [pid, ppid, sid, cgroup, comm] = line.split("\t")
+                const [pid, ppid, sid, start, cgroup, comm] = line.split("\t")
                 const parts = cgroup.split("/")
-                procs.push({ pid: Number(pid), ppid: Number(ppid), sid: Number(sid), slice: parts[0],
-                             unit: parts[parts.length - 1], comm: comm })
+                procs.push({ pid: Number(pid), ppid: Number(ppid), sid: Number(sid), start: Number(start),
+                             slice: parts[0], unit: parts[parts.length - 1], comm: comm })
             }
         }
         try {
@@ -117,7 +153,7 @@ Singleton {
         } catch (problem) {
             windows = []
         }
-        return { procs: procs, shellPid: shellPid, windows: windows, about: about, linked: linked }
+        return { procs: procs, shellPid: shellPid, uptime: uptime, windows: windows, about: about, linked: linked }
     }
 
     // Groups the scoped processes into apps. `seen` is parse()'s result. Only scopes inside a slice count:
@@ -254,15 +290,156 @@ Singleton {
 
     function take(text) {
         const seen = parse(text)
+        now = seen.uptime
+        const nextStarts = {}
+        for (const p of seen.procs)
+            nextStarts[p.pid] = p.start
+        starts = nextStarts
         const nextApps = describe(group(seen), seen.windows)
         const nextServices = serviceList(seen)
         // Rows are rebuilt when the lists change, so they only change when what they show does.
         const next = JSON.stringify([nextApps, nextServices])
-        if (next === signature)
+        if (next !== signature) {
+            signature = next
+            apps = nextApps
+            services = nextServices
+        }
+        if (now - weighedAt >= weighEvery)
+            weigh()
+        measure()
+    }
+
+    // Memory is PSS (smaps_rollup): a page shared by a browser's processes is split among them rather than
+    // counted in each, as RSS would (Brave's RSS reads over twice its PSS). It costs a page-table walk per
+    // process, so it is read every `weighEvery` seconds while shown, in its own pass beside the poll.
+    readonly property string weighing: "for p; do\n"
+        + "  while read -r key kb _; do\n"
+        + "    [ \"$key\" = Pss: ] && { printf '%s %s\\n' \"$p\" \"$kb\"; break; }\n"
+        + "  done 2>/dev/null < \"/proc/$p/smaps_rollup\"\n"
+        + "done\n"
+
+    function weigh() {
+        if (weigher.running || readers === 0)
             return
-        signature = next
-        apps = nextApps
-        services = nextServices
+        const pids = [].concat(...apps.map(app => app.pids))
+        if (pids.length === 0)
+            return
+        weighedAt = now
+        weigher.command = ["sh", "-c", root.weighing, "sh"].concat(pids.map(String))
+        weigher.running = true
+    }
+
+    function takeWeights(text) {
+        const next = {}
+        for (const line of text.split("\n")) {
+            const [pid, kb] = line.split(" ")
+            if (kb !== undefined)
+                next[pid] = Number(kb) * 1024
+        }
+        pss = next
+        measure()
+    }
+
+    // CPU time (utime + stime) and start of every process of this user, with the time since boot and the
+    // CPUs online. Builtins only: about 20 ms of CPU a pass, the shell's start included.
+    readonly property string sampling: "read -r up _ < /proc/uptime; read -r online < /sys/devices/system/cpu/online\n"
+        + "printf '@@uptime %s\\n@@online %s\\n' \"$up\" \"$online\"\n"
+        + "for d in /proc/[0-9]*; do\n"
+        + "  [ -O \"$d\" ] || continue\n"
+        + "  IFS= read -r st < \"$d/stat\" 2>/dev/null || continue\n"
+        + "  set -- ${st##*) }\n"
+        + "  printf '%s %s %s\\n' \"${d#/proc/}\" \"$((${12} + ${13}))\" \"${20}\"\n"
+        + "done\n"
+
+    // "0-15" or "0-3,6-7" -> how many CPUs that is.
+    function countCpus(list) {
+        let count = 0
+        for (const range of list.split(",")) {
+            const [first, last] = range.split("-").map(Number)
+            count += last === undefined ? 1 : last - first + 1
+        }
+        return Math.max(1, count || 1)
+    }
+
+    // Each pass closes an interval: the CPU time every process present at both ends used in it. A pid
+    // that ended or was reused (its start moved) has no share. Only the last hour is kept.
+    function takeSample(text) {
+        let at = 0
+        const ticks = {}
+        for (const line of text.split("\n")) {
+            if (line.startsWith("@@uptime ")) {
+                at = Number(line.slice(9))
+            } else if (line.startsWith("@@online ")) {
+                cores = countCpus(line.slice(9))
+            } else if (line !== "") {
+                const [pid, used, start] = line.split(" ")
+                ticks[pid] = { ticks: Number(used), start: Number(start) }
+            }
+        }
+        const kept = spans.filter(span => span.from >= at - history)
+        // A pass that comes late (the machine slept) starts over rather than counting the gap as one long
+        // idle interval.
+        if (lastSampleAt >= 0 && at - lastSampleAt <= 2 * sampleEvery) {
+            const used = {}
+            for (const pid in ticks) {
+                const before = lastTicks[pid]
+                if (before && before.start === ticks[pid].start && ticks[pid].ticks > before.ticks)
+                    used[pid] = ticks[pid].ticks - before.ticks
+            }
+            kept.push({ from: lastSampleAt, to: at, used: used })
+        }
+        spans = kept
+        lastTicks = ticks
+        lastSampleAt = at
+        if (active)
+            measure()
+    }
+
+    // The median share of the whole machine `pids` used per interval, over the intervals of the last hour
+    // that began after `born` (seconds since boot); NaN before the first has passed. The whole machine,
+    // as the control center's CPU ring reads, so an app's share and the ring add up.
+    function medianCpu(pids, born) {
+        const shares = []
+        for (const span of spans) {
+            if (span.from < born || span.from < now - history)
+                continue
+            let ticks = 0
+            for (const pid of pids) {
+                // A process that started after the interval began is a new one wearing an old pid.
+                if (starts[pid] / hz <= span.from)
+                    ticks += span.used[pid] || 0
+            }
+            shares.push(ticks / hz / ((span.to - span.from) * cores))
+        }
+        if (shares.length === 0)
+            return NaN
+        shares.sort((a, b) => a - b)
+        const middle = shares.length >> 1
+        return shares.length % 2 ? shares[middle] : (shares[middle - 1] + shares[middle]) / 2
+    }
+
+    function measure() {
+        const next = {}
+        for (const app of apps) {
+            let first = Infinity
+            let memory = 0
+            let weighed = false
+            for (const pid of app.pids) {
+                if (starts[pid] !== undefined)
+                    first = Math.min(first, starts[pid])
+                if (pss[pid] !== undefined) {
+                    memory += pss[pid]
+                    weighed = true
+                }
+            }
+            const born = first / hz
+            next[app.key] = {
+                memory: weighed ? memory : NaN,
+                cpu: medianCpu(app.pids, born),
+                minutes: isFinite(born) ? Math.max(0, Math.floor((now - born) / 60)) : NaN
+            }
+        }
+        usage = next
     }
 
     function send(app, name) {
@@ -304,12 +481,36 @@ Singleton {
         }
     }
 
+    Process {
+        id: weigher
+        stdout: StdioCollector {
+            onStreamFinished: root.takeWeights(text)
+        }
+    }
+
+    Process {
+        id: sampler
+        command: ["sh", "-c", root.sampling]
+        stdout: StdioCollector {
+            onStreamFinished: root.takeSample(text)
+        }
+    }
+
     Timer {
         interval: 2000
         repeat: true
         running: root.active
         triggeredOnStart: true
         onTriggered: if (!reader.running) reader.running = true
+    }
+
+    // From the shell's start, shown or not: the median needs the hour before the page opens.
+    Timer {
+        interval: root.sampleEvery * 1000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: if (!sampler.running) sampler.running = true
     }
 
     // After an action, look again once the signal has had time to land.
