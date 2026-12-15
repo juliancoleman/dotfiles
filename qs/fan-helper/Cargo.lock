@@ -43,6 +43,7 @@ dependencies = [
 name = "qs-fan-helper"
 version = "0.2.0"
 dependencies = [
+ "libc",
  "serde",
  "serde_json",
  "signal-hook",

@@ -9,6 +9,8 @@ Tile {
     id: tile
 
     property string title: ""
+    // A graphics card's fan wears the card.
+    property string icon: "fan"
     property string rpmText: ""
     property bool manual: false
     property bool controllable: true
@@ -70,7 +72,7 @@ Tile {
         x: Theme.knobInset
         y: Theme.knobInset
         motion: tile.motion
-        icon: "fan"
+        icon: tile.icon
         on: tile.manual
         level: tile.reading
         interactive: tile.controllable

@@ -1,5 +1,8 @@
 mod config;
+mod controller;
 mod error;
+mod gpu;
+mod nvml;
 mod server;
 mod sysfs;
 
@@ -18,9 +21,13 @@ use signal_hook::{
 };
 
 use crate::{
+    config::Policy,
+    controller::Controller,
     error::{Error, Result},
+    gpu::GpuFans,
+    nvml::Nvml,
     server::Helper,
-    sysfs::{Controller, Sysfs},
+    sysfs::{Hwmon, Sysfs},
 };
 
 const SYSTEMD_FIRST_FD: i32 = 3;
@@ -34,6 +41,8 @@ struct Options {
     mode: Mode,
     socket: Option<PathBuf>,
     dev_root: Option<PathBuf>,
+    /// libnvidia-ml to drive NVIDIA GPU fans with; without it the helper leaves GPUs alone.
+    nvml: Option<PathBuf>,
 }
 
 fn main() -> ExitCode {
@@ -82,6 +91,7 @@ fn parse_options() -> Result<Options> {
         mode: Mode::Serve,
         socket: None,
         dev_root: None,
+        nvml: None,
     };
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -89,6 +99,7 @@ fn parse_options() -> Result<Options> {
             "--restore" => options.mode = Mode::Restore,
             "--socket" => options.socket = Some(next_path(&mut args, "--socket")?),
             "--dev-root" => options.dev_root = Some(next_path(&mut args, "--dev-root")?),
+            "--nvml" => options.nvml = Some(next_path(&mut args, "--nvml")?),
             other => return Err(Error::usage(format!("unknown argument {other}"))),
         }
     }
@@ -103,19 +114,36 @@ fn next_path(args: &mut impl Iterator<Item = String>, flag: &str) -> Result<Path
 
 fn controller(options: &Options) -> Result<Controller> {
     let Some(root) = &options.dev_root else {
-        return Ok(Controller::new(config::load()?, Sysfs::system()));
+        let policy = config::load()?;
+        let gpu = gpu(options, &policy);
+        return Ok(Controller::new(Hwmon::new(policy, Sysfs::system()), gpu));
     };
     let state_dir = root.join("run");
     fs::create_dir_all(&state_dir)?;
+    let policy = config::parse(&fs::read(root.join("policy.json"))?)?;
+    let gpu = gpu(options, &policy);
     Ok(Controller::new(
-        config::parse(&fs::read(root.join("policy.json"))?)?,
-        Sysfs {
-            hwmon: root.join("class/hwmon"),
-            devices: fs::canonicalize(root.join("devices"))?,
-            state_dir: Some(state_dir),
-            require_root_owner: false,
-        },
+        Hwmon::new(
+            policy,
+            Sysfs {
+                hwmon: root.join("class/hwmon"),
+                devices: fs::canonicalize(root.join("devices"))?,
+                state_dir: Some(state_dir),
+                require_root_owner: false,
+            },
+        ),
+        gpu,
     ))
+}
+
+/// GPU fans are an addition: a driver that won't load or a GPU without settable fans leaves the
+/// helper with its hwmon fans, as if `--nvml` had not been given.
+fn gpu(options: &Options, policy: &Policy) -> Option<GpuFans> {
+    let path = options.nvml.as_ref()?;
+    Nvml::open(path)
+        .and_then(|nvml| GpuFans::discover(Box::new(nvml), policy))
+        .map_err(|error| eprintln!("warning: no GPU fan control: {error}"))
+        .ok()
 }
 
 fn listener(options: &Options) -> Result<UnixListener> {

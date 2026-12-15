@@ -25,6 +25,7 @@ let
     schemaVersion = 3;
     inherit (fans) leaseSeconds renewalSeconds defaultMinimumPercent thermal devices;
   };
+  helperArgs = lib.optionals fans.nvidia.enable [ "--nvml" fans.nvidia.library ];
 
   channelType = types.submodule {
     options = {
@@ -192,6 +193,27 @@ in
           channel with a spinning fan, remembers each channel's firmware mode as its "auto", and guards
           manual control with every k10temp/coretemp/zenpower/cpu_thermal/soc_thermal/amdgpu input.
         '';
+      };
+
+      nvidia = {
+        enable = mkOption {
+          type = types.bool;
+          default = builtins.elem "nvidia" config.services.xserver.videoDrivers;
+          defaultText = lib.literalExpression ''builtins.elem "nvidia" config.services.xserver.videoDrivers'';
+          description = ''
+            Also drive the fans of NVIDIA GPUs, through the driver's NVML, with the same lease, thermal
+            guard (each GPU's own temperature, up to its slowdown temperature) and return to the driver's
+            own curve. The driver takes a fan command only from a caller holding CAP_SYS_ADMIN, so this
+            leaves the helper that one capability (raised only around those commands) and the NVIDIA
+            device nodes.
+          '';
+        };
+        library = mkOption {
+          type = types.path;
+          default = "${config.hardware.nvidia.package}/lib/libnvidia-ml.so.1";
+          defaultText = lib.literalExpression ''"''${config.hardware.nvidia.package}/lib/libnvidia-ml.so.1"'';
+          description = "NVML of the installed driver, loaded by the helper at run time.";
+        };
       };
     };
   };
@@ -370,8 +392,8 @@ in
         startLimitIntervalSec = 30;
         startLimitBurst = 5;
         serviceConfig = {
-          ExecStart = lib.getExe fans.package;
-          ExecStopPost = "${lib.getExe fans.package} --restore";
+          ExecStart = lib.escapeShellArgs ([ (lib.getExe fans.package) ] ++ helperArgs);
+          ExecStopPost = lib.escapeShellArgs ([ (lib.getExe fans.package) "--restore" ] ++ helperArgs);
           Restart = "on-failure";
           RestartSec = "2s";
           UMask = "0077";
@@ -381,11 +403,17 @@ in
           RuntimeDirectoryPreserve = true;
 
           AmbientCapabilities = "";
-          CapabilityBoundingSet = "";
+          # NVIDIA's driver checks CAP_SYS_ADMIN on every fan command; the helper keeps it out of its
+          # effective set except around them.
+          CapabilityBoundingSet = if fans.nvidia.enable then "CAP_SYS_ADMIN" else "";
           LockPersonality = true;
           MemoryDenyWriteExecute = true;
           NoNewPrivileges = true;
-          PrivateDevices = true;
+          # NVML speaks to /dev/nvidiactl and /dev/nvidiaN, which share the driver's major ("nvidia" in
+          # /proc/devices); no other device is reachable.
+          PrivateDevices = !fans.nvidia.enable;
+          DevicePolicy = "closed";
+          DeviceAllow = lib.optionals fans.nvidia.enable [ "char-nvidia rw" ];
           PrivateNetwork = true;
           PrivateTmp = true;
           ProtectClock = true;

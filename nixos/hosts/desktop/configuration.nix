@@ -119,7 +119,9 @@ in
   networking.firewall.allowedUDPPorts = [ 1990 2021 ];
 
   # ── Fans ──
-  # Discovery mode: the shell's helper finds the nct6797 headers itself and guards with k10temp.
+  # Discovery mode: the shell's helper finds the nct6797 headers itself and guards with k10temp. The
+  # GTX 1080's fan comes too, through NVML (`fanControl.nvidia.enable` follows the "nvidia" video driver),
+  # guarded by the card's own temperature. No X server here, so nvidia-settings cannot set it.
   services.qs.fanControl = {
     enable = true;
     users = [ "julian" ];

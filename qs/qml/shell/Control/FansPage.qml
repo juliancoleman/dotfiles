@@ -40,7 +40,8 @@ Item {
                     motion: page.motion
                     controllable: page.controllable
                     title: model.label
-                    rpmText: FanSource.rpmText(model.rpm)
+                    icon: model.kind === "gpu" ? "gpu" : "fan"
+                    rpmText: FanSource.speedText(model.rpm, model.percent)
                     manual: model.mode === "manual"
                     percent: model.percent
                     minimum: model.minimumPercent

@@ -26,6 +26,12 @@ Singleton {
         return rpm > 0 ? I18n.tr("%1 rpm").arg(rpm.toLocaleString(Qt.locale(I18n.qtLocale), "f", 0)) : I18n.tr("Idle")
     }
 
+    // The helper reports rpm -1 for a fan nothing measures (a GPU whose driver gives only a
+    // percentage); its speed is then that percentage.
+    function speedText(rpm, percent) {
+        return rpm < 0 ? I18n.tr("%1%").arg(Math.round(percent)) : rpmText(rpm)
+    }
+
     function parse(text) {
         const next = []
         const lines = text.split("\n")

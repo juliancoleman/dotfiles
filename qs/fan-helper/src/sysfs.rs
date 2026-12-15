@@ -9,6 +9,7 @@ use std::{
 
 use crate::{
     config::{Policy, ThermalSensor},
+    controller::{FanKind, FanMode, FanSnapshot},
     error::{Error, Result},
 };
 
@@ -58,6 +59,7 @@ impl Sysfs {
 struct Fan {
     id: String,
     label: String,
+    kind: FanKind,
     base: PathBuf,
     channel: u8,
     minimum_percent: u8,
@@ -79,37 +81,14 @@ struct Inventory {
     sensors: Vec<Sensor>,
 }
 
-pub struct Controller {
+/// The hwmon half of the helper: PWM channels in sysfs and the CPU/GPU sensors that guard them.
+pub struct Hwmon {
     policy: Policy,
     sysfs: Sysfs,
     inventory: Mutex<Option<Arc<Inventory>>>,
 }
 
-pub struct FanSnapshot {
-    pub id: String,
-    pub label: String,
-    pub mode: FanMode,
-    pub percent: u8,
-    pub minimum_percent: u8,
-    pub rpm: u32,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FanMode {
-    Auto,
-    Manual,
-}
-
-impl FanMode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Auto => "auto",
-            Self::Manual => "manual",
-        }
-    }
-}
-
-impl Controller {
+impl Hwmon {
     pub fn new(policy: Policy, sysfs: Sysfs) -> Self {
         Self {
             policy,
@@ -120,6 +99,11 @@ impl Controller {
 
     pub fn policy(&self) -> &Policy {
         &self.policy
+    }
+
+    /// Whether there are channels to drive and sensors to guard them.
+    pub fn present(&self) -> bool {
+        self.inventory().is_ok()
     }
 
     pub fn available(&self) -> Result<()> {
@@ -165,10 +149,12 @@ impl Controller {
                 let rpm = self
                     .rpm_path(fan)
                     .and_then(|path| read_u64(&path))
-                    .unwrap_or(0);
+                    .ok()
+                    .and_then(|rpm| u32::try_from(rpm).ok());
                 snapshots.push(FanSnapshot {
                     id: fan.id.clone(),
                     label: fan.label.clone(),
+                    kind: fan.kind,
                     mode: if firmware_controls(raw_mode) {
                         FanMode::Auto
                     } else {
@@ -176,7 +162,7 @@ impl Controller {
                     },
                     percent: pwm_to_percent(pwm),
                     minimum_percent: fan.minimum_percent,
-                    rpm: u32::try_from(rpm).unwrap_or(0),
+                    rpm,
                 });
             }
             Ok(snapshots)
@@ -314,6 +300,7 @@ impl Controller {
                 let fan = Fan {
                     id: fan_id(&device.identity, channel.channel),
                     label: channel.name.clone(),
+                    kind: kind_of(&device.identity),
                     base: base.clone(),
                     channel: channel.channel,
                     minimum_percent: channel.minimum_percent,
@@ -351,6 +338,7 @@ impl Controller {
                 let fan = Fan {
                     id: fan_id(&identity, channel),
                     label: String::new(),
+                    kind: kind_of(&identity),
                     base: base.clone(),
                     channel,
                     minimum_percent: self.policy.default_minimum_percent,
@@ -557,6 +545,15 @@ fn fan_id(identity: &str, channel: u8) -> String {
     format!("{identity}:pwm{channel}")
 }
 
+/// hwmon drivers of graphics cards, whose fans are the GPU's.
+fn kind_of(identity: &str) -> FanKind {
+    if matches!(identity, "amdgpu" | "radeon" | "nouveau") {
+        FanKind::Gpu
+    } else {
+        FanKind::Board
+    }
+}
+
 fn millidegrees(celsius: f64) -> i64 {
     (celsius * 1000.0).round() as i64
 }
@@ -616,11 +613,12 @@ pub(crate) mod tests {
         sync::atomic::{AtomicU32, Ordering},
     };
 
-    use super::{Controller, FanMode, Sysfs, percent_to_pwm, pwm_to_percent};
+    use super::{FanMode, Hwmon, Sysfs, percent_to_pwm, pwm_to_percent};
     use crate::config::{
         parse,
         tests::{discovery_json, explicit_json},
     };
+    use crate::controller::Controller;
 
     pub struct FakeHwmon {
         pub root: PathBuf,
@@ -668,15 +666,20 @@ pub(crate) mod tests {
             }
         }
 
-        pub fn controller(&self) -> Controller {
-            Controller::new(
+        pub fn hwmon(&self) -> Hwmon {
+            Hwmon::new(
                 parse(explicit_json("nct6797", 75.0, 90.0).as_bytes()).unwrap(),
                 self.sysfs(),
             )
         }
 
-        pub fn discovering(&self) -> Controller {
-            Controller::new(parse(discovery_json().as_bytes()).unwrap(), self.sysfs())
+        pub fn discovering(&self) -> Hwmon {
+            Hwmon::new(parse(discovery_json().as_bytes()).unwrap(), self.sysfs())
+        }
+
+        /// The helper's whole controller over this hwmon tree, with no GPU.
+        pub fn controller(&self) -> Controller {
+            Controller::new(self.hwmon(), None)
         }
 
         pub fn read(&self, name: &str) -> String {
@@ -720,33 +723,33 @@ pub(crate) mod tests {
     #[test]
     fn set_enters_manual_and_clamps_to_minimum() {
         let hw = FakeHwmon::new();
-        let controller = hw.controller();
-        controller.available().unwrap();
-        assert_eq!(controller.set_percent("nct6797:pwm1", 10).unwrap(), 30);
+        let hwmon = hw.hwmon();
+        hwmon.available().unwrap();
+        assert_eq!(hwmon.set_percent("nct6797:pwm1", 10).unwrap(), 30);
         assert_eq!(hw.read("pwm1_enable"), "1");
         assert_eq!(hw.read("pwm1"), percent_to_pwm(30).to_string());
-        let snapshot = &controller.snapshots().unwrap()[0];
+        let snapshot = &hwmon.snapshots().unwrap()[0];
         assert_eq!(snapshot.mode, FanMode::Manual);
-        assert_eq!(snapshot.rpm, 900);
+        assert_eq!(snapshot.rpm, Some(900));
     }
 
     #[test]
     fn restore_returns_to_the_firmware_mode_it_found() {
         let hw = FakeHwmon::new();
         hw.write_fan("pwm1_enable", "2");
-        let controller = hw.controller();
-        controller.set_percent("nct6797:pwm1", 80).unwrap();
-        controller.restore_all().unwrap();
+        let hwmon = hw.hwmon();
+        hwmon.set_percent("nct6797:pwm1", 80).unwrap();
+        hwmon.restore_all().unwrap();
         assert_eq!(hw.read("pwm1_enable"), "2");
     }
 
     #[test]
     fn a_fresh_process_restores_from_the_remembered_baseline() {
         let hw = FakeHwmon::new();
-        hw.controller().set_percent("nct6797:pwm1", 80).unwrap();
+        hw.hwmon().set_percent("nct6797:pwm1", 80).unwrap();
         assert_eq!(hw.read("pwm1_enable"), "1");
-        // Simulates `--restore` after a crash: the new controller finds the channel manual.
-        hw.controller().restore_all().unwrap();
+        // Simulates `--restore` after a crash: the new process finds the channel manual.
+        hw.hwmon().restore_all().unwrap();
         assert_eq!(hw.read("pwm1_enable"), "5");
     }
 
@@ -754,11 +757,11 @@ pub(crate) mod tests {
     fn off_mode_counts_as_manual_and_never_becomes_the_baseline() {
         // nct6775 reports pwm_enable=0 for a manual channel at full duty; a prior run remembered 5.
         let hw = FakeHwmon::new();
-        hw.controller().set_percent("nct6797:pwm1", 100).unwrap();
+        hw.hwmon().set_percent("nct6797:pwm1", 100).unwrap();
         hw.write_fan("pwm1_enable", "0");
-        let controller = hw.controller();
-        assert_eq!(controller.snapshots().unwrap()[0].mode, FanMode::Manual);
-        controller.restore_all().unwrap();
+        let hwmon = hw.hwmon();
+        assert_eq!(hwmon.snapshots().unwrap()[0].mode, FanMode::Manual);
+        hwmon.restore_all().unwrap();
         assert_eq!(hw.read("pwm1_enable"), "5");
     }
 
@@ -767,8 +770,8 @@ pub(crate) mod tests {
         let hw = FakeHwmon::new();
         hw.write_fan("pwm1_enable", "1");
         hw.write_fan("pwm1", "40");
-        let controller = hw.controller();
-        controller.restore_all().unwrap();
+        let hwmon = hw.hwmon();
+        hwmon.restore_all().unwrap();
         assert_eq!(hw.read("pwm1_enable"), "1");
         assert_eq!(hw.read("pwm1"), "255");
     }
@@ -776,19 +779,19 @@ pub(crate) mod tests {
     #[test]
     fn discovery_finds_spinning_fans_and_trusted_sensors() {
         let hw = FakeHwmon::new();
-        let controller = hw.discovering();
-        controller.available().unwrap();
-        let snapshots = controller.snapshots().unwrap();
+        let hwmon = hw.discovering();
+        hwmon.available().unwrap();
+        let snapshots = hwmon.snapshots().unwrap();
         assert_eq!(snapshots.len(), 1);
         assert_eq!(snapshots[0].id, "nct6797:pwm1");
         assert_eq!(snapshots[0].label, "Fan 1");
         assert_eq!(snapshots[0].minimum_percent, 0);
-        assert_eq!(controller.set_percent("nct6797:pwm1", 0).unwrap(), 0);
+        assert_eq!(hwmon.set_percent("nct6797:pwm1", 0).unwrap(), 0);
         assert_eq!(hw.read("pwm1"), "0");
         // The policy-wide critical threshold (90 °C here) guards discovered sensors.
         hw.set_temperature(90_000);
-        assert!(controller.ensure_thermally_safe().is_err());
-        controller.restore_all().unwrap();
+        assert!(hwmon.ensure_thermally_safe().is_err());
+        hwmon.restore_all().unwrap();
         assert_eq!(hw.read("pwm1_enable"), "5");
     }
 
@@ -802,15 +805,15 @@ pub(crate) mod tests {
     #[test]
     fn critical_temperature_refuses_manual_control() {
         let hw = FakeHwmon::new();
-        let controller = hw.controller();
+        let hwmon = hw.hwmon();
         hw.set_temperature(91_000);
-        assert!(controller.set_percent("nct6797:pwm1", 60).is_err());
+        assert!(hwmon.set_percent("nct6797:pwm1", 60).is_err());
         assert_eq!(hw.read("pwm1_enable"), "5");
     }
 
     #[test]
     fn unknown_fan_is_rejected() {
         let hw = FakeHwmon::new();
-        assert!(hw.controller().set_percent("nct6797:pwm9", 60).is_err());
+        assert!(hw.hwmon().set_percent("nct6797:pwm9", 60).is_err());
     }
 }

@@ -35,6 +35,8 @@ Singleton {
                 ++count
         return count
     }
+    // The grid's summary: the fastest measured fan, GPU fans included. A fan nothing measures
+    // (rpm -1) has no rpm to compare and leaves it alone.
     readonly property int fastest: {
         let best = 0
         for (let i = 0; i < fans.length; ++i)

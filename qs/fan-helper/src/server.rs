@@ -10,8 +10,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    controller::Controller,
     error::{Error, Result},
-    sysfs::Controller,
 };
 
 const MAX_REQUEST_BYTES: u64 = 4096;
@@ -48,10 +48,12 @@ struct Response {
 struct FanStatus {
     id: String,
     label: String,
+    kind: &'static str,
     mode: &'static str,
     percent: u8,
     minimum_percent: u8,
-    rpm: u32,
+    /// -1 when nothing measures the fan's speed.
+    rpm: i64,
 }
 
 struct Holder {
@@ -161,27 +163,28 @@ impl Helper {
             .and_then(|request| self.apply(&mut state, client, request));
 
         let error = result.err().map(|error| error.to_string());
-        let snapshots = self.controller.snapshots();
+        let status = self.controller.status();
         let policy = self.controller.policy();
         let response = Response {
             ok: error.is_none(),
             error,
-            available: snapshots.is_ok(),
-            reason: snapshots.as_ref().err().map(ToString::to_string),
+            available: !status.fans.is_empty(),
+            reason: status.problem.as_ref().map(ToString::to_string),
             lease_seconds: policy.lease_seconds,
             renewal_seconds: policy.renewal_seconds,
             holding: holds(&state),
             busy: state.holder.is_some() && !holds(&state),
-            fans: snapshots
-                .unwrap_or_default()
+            fans: status
+                .fans
                 .into_iter()
                 .map(|fan| FanStatus {
                     id: fan.id,
                     label: fan.label,
+                    kind: fan.kind.as_str(),
                     mode: fan.mode.as_str(),
                     percent: fan.percent,
                     minimum_percent: fan.minimum_percent,
-                    rpm: fan.rpm,
+                    rpm: fan.rpm.map_or(-1, i64::from),
                 })
                 .collect(),
         };
@@ -293,14 +296,22 @@ mod tests {
     use serde_json::Value;
 
     use super::Helper;
-    use crate::sysfs::tests::FakeHwmon;
+    use crate::{controller::Controller, gpu::tests::FakeGpu, sysfs::tests::FakeHwmon};
 
     fn call(helper: &Helper, client: u64, request: &str) -> Value {
         serde_json::from_str(&helper.handle(client, request)).unwrap()
     }
 
     fn helper(hw: &FakeHwmon) -> Helper {
-        let helper = Helper::new(hw.controller());
+        connected(Helper::new(hw.controller()))
+    }
+
+    /// The board fan from `hw` and one GPU fan.
+    fn with_gpu(hw: &FakeHwmon, gpu: &FakeGpu) -> Helper {
+        connected(Helper::new(Controller::new(hw.hwmon(), Some(gpu.fans()))))
+    }
+
+    fn connected(helper: Helper) -> Helper {
         helper.connect();
         helper.connect();
         helper
@@ -429,5 +440,100 @@ mod tests {
         assert_eq!(reply["ok"], false);
         assert_eq!(reply["holding"], false);
         assert_eq!(hw.read("pwm1_enable"), "5");
+    }
+
+    const SET_GPU_45: &str = r#"{"op":"set","fan":"nvidia0:fan0","percent":45}"#;
+
+    #[test]
+    fn gpu_fans_follow_the_board_fans() {
+        let hw = FakeHwmon::new();
+        let gpu = FakeGpu::new(1);
+        let status = call(&with_gpu(&hw, &gpu), 1, r#"{"op":"status"}"#);
+        assert_eq!(status["fans"][0]["kind"], "board");
+        assert_eq!(status["fans"][1]["id"], "nvidia0:fan0");
+        assert_eq!(status["fans"][1]["label"], "GPU");
+        assert_eq!(status["fans"][1]["kind"], "gpu");
+        assert_eq!(status["fans"][1]["mode"], "auto");
+        assert_eq!(status["fans"][1]["minimumPercent"], 27);
+        assert_eq!(status["fans"][1]["rpm"], 1320);
+    }
+
+    #[test]
+    fn a_gpu_fan_set_takes_the_lease_and_disconnect_returns_it_to_the_driver() {
+        let hw = FakeHwmon::new();
+        let gpu = FakeGpu::new(1);
+        let helper = with_gpu(&hw, &gpu);
+        let set = call(&helper, 1, SET_GPU_45);
+        assert_eq!(set["holding"], true);
+        assert_eq!(set["fans"][1]["mode"], "manual");
+        assert_eq!(set["fans"][1]["percent"], 45);
+        let other = call(&helper, 2, r#"{"op":"auto","fan":"nvidia0:fan0"}"#);
+        assert_eq!(other["busy"], true);
+        assert!(gpu.fan(0).manual);
+        helper.disconnect(1);
+        assert!(!gpu.fan(0).manual);
+    }
+
+    #[test]
+    fn a_gpu_fan_returns_to_auto_when_the_lease_expires() {
+        let hw = FakeHwmon::new();
+        let gpu = FakeGpu::new(1);
+        let mut helper = with_gpu(&hw, &gpu);
+        helper.lease = Duration::from_millis(50);
+        call(&helper, 1, SET_GPU_45);
+        thread::sleep(Duration::from_millis(80));
+        helper.watchdog_tick();
+        assert!(!gpu.fan(0).manual);
+    }
+
+    #[test]
+    fn a_hot_gpu_returns_every_fan_to_auto() {
+        let hw = FakeHwmon::new();
+        let gpu = FakeGpu::new(1);
+        let helper = with_gpu(&hw, &gpu);
+        call(
+            &helper,
+            1,
+            r#"{"op":"set","fan":"nct6797:pwm1","percent":70}"#,
+        );
+        call(&helper, 1, SET_GPU_45);
+        // The policy's 90 °C comes before this GPU's 96 °C slowdown.
+        gpu.state().temperature = 90;
+        helper.watchdog_tick();
+        assert_eq!(hw.read("pwm1_enable"), "5");
+        assert!(!gpu.fan(0).manual);
+        let refused = call(&helper, 1, SET_GPU_45);
+        assert_eq!(refused["ok"], false);
+        assert!(!gpu.fan(0).manual);
+    }
+
+    #[test]
+    fn a_hot_cpu_refuses_a_gpu_fan() {
+        let hw = FakeHwmon::new();
+        let gpu = FakeGpu::new(1);
+        let helper = with_gpu(&hw, &gpu);
+        hw.set_temperature(91_000);
+        let refused = call(&helper, 1, SET_GPU_45);
+        assert_eq!(refused["ok"], false);
+        assert!(!gpu.fan(0).manual);
+    }
+
+    #[test]
+    fn the_gpu_works_where_hwmon_has_nothing_to_offer() {
+        let hw = FakeHwmon::new();
+        // No guard sensor, so hwmon discovery offers nothing.
+        std::fs::write(hw.sensor.join("name"), "acpitz").unwrap();
+        let gpu = FakeGpu::new(1);
+        let helper = connected(Helper::new(Controller::new(
+            hw.discovering(),
+            Some(gpu.fans()),
+        )));
+        let set = call(&helper, 1, SET_GPU_45);
+        assert_eq!(set["ok"], true);
+        assert_eq!(set["available"], true);
+        assert_eq!(set["fans"].as_array().unwrap().len(), 1);
+        assert!(set["reason"].is_string());
+        helper.force_auto("test");
+        assert!(!gpu.fan(0).manual);
     }
 }
