@@ -56,6 +56,11 @@ in
         })
       else
         pkgs.openssh;
+    # The MacBook's host key, so `ssh`/`git` reach it by name without asking (its address can change; the
+    # name is published by Avahi). Reinstalling the MacBook makes a new key and ssh then refuses it: put
+    # the new line from its /etc/ssh/ssh_host_ed25519_key.pub here.
+    knownHosts."macbook-pro.local".publicKey =
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIvPvG1p/mfxqYS3BBCRPJZnn7KoeciHbhYd9TMe4LOU";
   };
 
   # ── XDG Desktop Portal ──
