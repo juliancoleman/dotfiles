@@ -285,6 +285,8 @@ in
       "/home/julian/obsidian-vault"
       # PCSX2 memory cards and other emulator saves, which Syncthing brings here from the desktop.
       "/home/julian/game-saves"
+      # The bare repositories every computer pushes its code to (`git clone julian@macbook-pro.local:git/<name>.git`).
+      "/home/julian/git"
       "/home/julian/.config/syncthing/config.xml"
       "/home/julian/.config/syncthing/cert.pem"
       "/home/julian/.config/syncthing/key.pem"
