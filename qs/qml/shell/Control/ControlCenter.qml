@@ -121,11 +121,6 @@ PanelHousing {
         return hours > 0 ? hours + ":" + String(minutes % 60).padStart(2, "0") : I18n.tr("%1 min").arg(minutes)
     }
 
-    // A part's temperature in the units the weather is read in.
-    function degrees(celsius) {
-        return ClockConfig.weatherUnits === "metric" ? celsius : celsius * 9 / 5 + 32
-    }
-
     // The screen-off time as its setting names it ("10 min", "1 hr").
     readonly property string screenOffLabel: {
         const choice = SettingsModel.controls.screenOff.choices.find(entry => entry.value === String(ClockConfig.screenOffMinutes))
@@ -656,9 +651,9 @@ PanelHousing {
                     memory: SystemSource.memory,
                     memoryPressure: SystemSource.memoryPressure,
                     cpu: SystemSource.cpu,
-                    cpuTemperature: root.degrees(SystemSource.cpuTemperature),
+                    cpuTemperature: SystemSource.cpuTemperature,
                     gpu: SystemSource.gpu,
-                    gpuTemperature: root.degrees(SystemSource.gpuTemperature),
+                    gpuTemperature: SystemSource.gpuTemperature,
                     gpuPower: SystemSource.gpuPower,
                     disk: SystemSource.disk
                 })
@@ -666,10 +661,10 @@ PanelHousing {
                     { icon: "memory", name: I18n.tr("Memory"), key: "memory",
                       details: SystemSource.hasPressure ? [{ key: "memoryPressure", suffix: I18n.tr("% wait") }] : [] },
                     { icon: "cpu", name: I18n.tr("CPU"), key: "cpu",
-                      details: SystemSource.hasCpuTemperature ? [{ key: "cpuTemperature", suffix: "°" }] : [] }
+                      details: SystemSource.hasCpuTemperature ? [{ key: "cpuTemperature", suffix: "°C" }] : [] }
                 ].concat(SystemSource.hasGpu ? [
                     { icon: "gpu", name: I18n.tr("Graphics"), key: "gpu",
-                      details: [{ key: "gpuTemperature", suffix: "°" }, { key: "gpuPower", suffix: " W" }] }
+                      details: [{ key: "gpuTemperature", suffix: "°C" }, { key: "gpuPower", suffix: " W" }] }
                 ] : []).concat([
                     { icon: "disk", name: I18n.tr("Disk"), key: "disk" }
                 ])

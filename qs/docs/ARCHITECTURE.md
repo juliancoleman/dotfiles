@@ -54,8 +54,8 @@ These processes exist:
   `some avg10` from `/proc/pressure/memory`); and, where `nvidia-smi` exists, the card's use, temperature and
   draw (no X server needed). What a machine doesn't report stays NaN and its column or line isn't drawn
   (`hasPressure`, `hasCpuTemperature`, `hasGpu`). `UsageTile` takes the columns and the numbers apart
-  (`readings`, `values`), so a new sample rolls the digits instead of rebuilding the tile. Temperatures are
-  shown in `weather.units`.
+  (`readings`, `values`), so a new sample rolls the digits instead of rebuilding the tile. Hardware
+  temperatures are in °C whatever `weather.units` says (Julian, 2026-12-15).
 - `WiredSource` — NetworkManager global switch and default route via `nmcli`/`ip`.
 - `RunningApps` — the user's apps and services for the control center's Running page, polled while it or
   the grid shows. One `sh` pass over `/proc` (builtins only) lists this user's processes with parent,

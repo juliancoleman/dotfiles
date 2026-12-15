@@ -74,7 +74,9 @@ Item {
 
     // Numbers on tickers, each followed by its unit: `parts` is [{ value, unit }], where a "." unit makes
     // the next number the decimal. A NaN value is the ticker's dash, without its unit; `label` follows the
-    // last part either way, so a reading still to come says what it will be.
+    // last part either way, so a reading still to come says what it will be. Every part stands on its
+    // number's top and hangs its unit and label from the number's baseline, so a part whose unit is set
+    // smaller ("GB" after the decimal, against "." after the whole number) can't sit higher or lower.
     component Reading: Row {
         id: reading
 
@@ -94,7 +96,7 @@ Item {
                 spacing: point || given.unit === "%" ? 0 : Theme.px(2)
 
                 TickerNumber {
-                    anchors.baseline: unit.baseline
+                    id: number
                     value: part.given.value
                     motion: page.motion
                     color: Theme.textPrimary
@@ -104,6 +106,7 @@ Item {
 
                 Text {
                     id: unit
+                    anchors.baseline: number.baseline
                     visible: !isNaN(part.given.value) && text !== ""
                     text: part.given.unit
                     color: part.point ? Theme.textPrimary : Theme.textSecondary
@@ -112,7 +115,7 @@ Item {
                 }
 
                 Text {
-                    anchors.baseline: unit.baseline
+                    anchors.baseline: number.baseline
                     visible: reading.label !== "" && part.index === reading.parts.length - 1
                     leftPadding: Theme.px(3)
                     text: reading.label
