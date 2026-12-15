@@ -1,11 +1,6 @@
 # Shared system configuration — common to all hosts
 { config, lib, pkgs, inputs, ... }:
 let
-  # On the NVIDIA machine, only what needs the graphics card uses it: the browser, games, the emulator,
-  # the shell and the terminal. Electron and Chromium-based apps are kept off it: their GPU processes
-  # logged driver errors (Xid 32) as they started, and the desktop froze twice soon after one did. Empty
-  # everywhere else.
-  offGpu = lib.optionalString (builtins.elem "nvidia" config.services.xserver.videoDrivers) "--disable-gpu";
   # A package whose launcher `bin` passes `flags`; the package itself when there are none.
   withFlags = flags: pkg: bin:
     if flags == "" then pkg else pkgs.symlinkJoin {
@@ -14,12 +9,10 @@ let
       nativeBuildInputs = [ pkgs.makeWrapper ];
       postBuild = "wrapProgram $out/bin/${bin} --add-flags ${lib.escapeShellArg flags}";
     };
-  offCard = withFlags offGpu;
   # Trezor Suite and the OnlyKey app bring their own Chromium. Started from the launcher it finds
   # Wayland by itself; started any other way (a terminal, over ssh) it looks for an X server and gives up
   # where there is none (the MacBook). There they are told outright.
-  ownChromium = withFlags (lib.concatStringsSep " " (lib.filter (flag: flag != "")
-    [ offGpu (lib.optionalString (!config.programs.xwayland.enable) "--ozone-platform=wayland") ]));
+  ownChromium = withFlags (lib.optionalString (!config.programs.xwayland.enable) "--ozone-platform=wayland");
 in
 {
   imports = [
@@ -243,9 +236,9 @@ in
     yazi
     # Communication (Signal and WhatsApp are set per host)
     telegram-desktop
-    (offCard vesktop "vesktop")
-    (element-desktop.override { commandLineArgs = offGpu; })
-    (offCard bitwarden-desktop "bitwarden")
+    vesktop
+    element-desktop
+    bitwarden-desktop
     # Productivity
     # Electron does not know niri as a desktop and would keep Obsidian's keychain in plain text; this
     # names the keyring that is running (the same flag Signal gets).
@@ -255,7 +248,7 @@ in
     # version its download carries (`strings obsidian | grep -m1 -o 'Electron/[0-9.]*'`) and follow it.
     (obsidian.override {
       electron = electron_43;
-      commandLineArgs = lib.concatStringsSep " " (lib.filter (flag: flag != "") [ "--password-store=gnome-libsecret" offGpu ]);
+      commandLineArgs = "--password-store=gnome-libsecret";
     })
     # Sets up the OnlyKey's slots (NW.js), and the two wallet apps (Electron).
     (ownChromium onlykey "onlykey")
