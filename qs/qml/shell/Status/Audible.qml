@@ -9,9 +9,10 @@ import Quickshell.Services.Pipewire
 // without recording anything:
 // - a device whose port reports nothing plugged in (a headphone or headset jack with nothing in it);
 // - with the lid shut (`Lid`), a built-in microphone: an input on an internal card whose port has no jack,
-//   which Apple's hardware disconnects while the lid is closed;
+//   which Apple's hardware disconnects while the lid is closed, or a filter chain on a SoC card's input;
 // - a filter chain (a DSP'd microphone or speakers, the halves sharing `node.link-group`) whose other half
-//   reaches only devices nothing can be heard through, or waits for one that isn't there.
+//   is linked to nothing, or only to devices nothing can be heard through. A link to a node this client
+//   can't see (asahi-audio hides the raw speakers and microphones) counts as heard.
 // The control center leaves these out of its device lists, and while the default output or input is one of
 // them its fader is greyed, can't be moved, and shows no level. The graph comes from one `pw-dump` (some
 // 30 ms), asked again whenever PipeWire's nodes or links change, or the lid does; until the first answer
@@ -50,7 +51,6 @@ Singleton {
         }
         const devices = {}
         const nodes = {}
-        const byName = {}
         // node id → the node ids linked into it, and out of it.
         const into = {}
         const outOf = {}
@@ -60,9 +60,6 @@ Singleton {
                 devices[object.id] = object
             } else if (object.type === "PipeWire:Interface:Node") {
                 nodes[object.id] = object
-                const name = (info.props || {})["node.name"]
-                if (name)
-                    byName[name] = object
             } else if (object.type === "PipeWire:Interface:Link") {
                 const from = info["output-node-id"]
                 const to = info["input-node-id"]
@@ -120,12 +117,20 @@ Singleton {
                     other.id !== node.id && propsOf(other)["node.link-group"] === group
                     && propsOf(other)["media.class"] === (sink ? "Stream/Output/Audio" : "Stream/Input/Audio"))
                 if (half) {
-                    const linked = ((sink ? outOf : into)[half.id] || []).filter(id => nodes[id])
-                    const target = propsOf(half)["target.object"]
-                    if (linked.length > 0)
-                        verdict = linked.every(id => isDead(nodes[id], depth + 1))
-                    else if (target)
-                        verdict = !byName[target] || isDead(byName[target], depth + 1)
+                    const linked = (sink ? outOf : into)[half.id] || []
+                    const seen = linked.filter(id => nodes[id])
+                    const target = propsOf(half)["target.object"] || ""
+                    // asahi-audio hides the raw speakers and microphones from clients, so a chain on them reaches a
+                    // node this dump doesn't hold; the stream's target still names it, and a SoC card's input
+                    // (`alsa_input.platform-…`) is the built-in microphone.
+                    if (!sink && Lid.closed && target.startsWith("alsa_input.platform-"))
+                        verdict = true
+                    else if (linked.length === 0)
+                        verdict = true
+                    else if (seen.length < linked.length)
+                        verdict = false
+                    else
+                        verdict = seen.every(id => isDead(nodes[id], depth + 1))
                 }
             }
             verdicts[node.id] = verdict
