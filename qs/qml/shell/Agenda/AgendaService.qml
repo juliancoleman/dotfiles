@@ -16,12 +16,14 @@ import "issues.js" as Issues
 // `calendar.key` beside the config file, so it is never in this process or on a command line. The last
 // answer is kept on disk and shown until the server answers again: a server that is asleep empties nothing.
 //
-// Tasks are the tracker's issues, one note each in `<tracker>/Issues`, whose status is one of
-// `agenda.lanes` (`issues.js` reads them). A `FileView` reads and watches one file, and a folder of some
+// Tasks are the tracker's issues, one note each in `<tracker>/Issues`: those whose status is one of
+// `agenda.lanes`, and those done, with the day they were done on (`issues.js` reads them, and the tracker's
+// settings for which statuses are done). A `FileView` reads and watches one file, and a folder of some
 // hundred notes would need one each and something to list them, so the notes are read by one `grep` that
 // prints only the lines the agenda uses, a few milliseconds for all of them. `gio monitor` (inotify
 // underneath, from the glib already on the shell's PATH) says when: it prints a line whenever a note is
 // added, changed, renamed or removed, and notices a folder that appears only later, so nothing is polled.
+// The settings are not watched: they are read again with the notes, and as the calendar opens.
 Singleton {
     id: root
 
@@ -43,8 +45,10 @@ Singleton {
 
     // "2026-12-05" → that day's events in reading order: [{ title, allDay, start, end }], times in ms.
     property var days: ({})
-    // The titles of the issues in the chosen statuses, in the order `Issues.tasks` gives them.
+    // The issues in the chosen statuses, as `Issues.issues` gives them: [{ key, title, lane }] in order.
     property var tasks: []
+    // The issues done, latest first: [{ key, title, at (ms), day ("2026-12-14") }].
+    property var done: []
     property bool reading: false
     // A note changed, or the config did, while the notes were being read: what was read is not shown.
     property bool stale: false
@@ -262,6 +266,8 @@ Singleton {
         if (issuesFolder === "") {
             if (tasks.length > 0)
                 tasks = []
+            if (done.length > 0)
+                done = []
             return
         }
         reading = true
@@ -272,10 +278,12 @@ Singleton {
                 root.readIssues()
                 return
             }
-            // The list is drawn again only when it differs: most changes in the folder are not to it.
-            const found = Issues.tasks(text, root.lanes)
-            if (JSON.stringify(found) !== JSON.stringify(root.tasks))
-                root.tasks = found
+            // Each list is drawn again only when it differs: most changes in the folder are not to it.
+            const found = Issues.issues(text, root.lanes)
+            if (JSON.stringify(found.open) !== JSON.stringify(root.tasks))
+                root.tasks = found.open
+            if (JSON.stringify(found.done) !== JSON.stringify(root.done))
+                root.done = found.done
         })
     }
 

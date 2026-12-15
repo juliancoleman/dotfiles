@@ -102,7 +102,8 @@ Item {
     readonly property real tasksSpan: tasksGap + tasksWidth
     // The open calendar's whole width: the month, and the tasks when there are any.
     readonly property real paneWidth: calendarWidth + tasksSpan
-    // The day whose events are listed: today each time the calendar opens, then whichever day is picked.
+    // The day whose events and done tasks are listed: today each time the calendar opens, then whichever
+    // day is picked.
     property date selectedDay: new Date()
     readonly property real panelWidth: vFace.sideDateColumn * hoverP * (1 - Math.min(1, expanded))
         + paneWidth * openP + accessoryWidth * accessoryP
@@ -450,7 +451,7 @@ Item {
         today: systemClock.date
         motion: root.motion
         marks: AgendaService.days
-        selectable: root.eventsShown
+        selectable: root.eventsShown || root.tasksShown
         selectedKey: AgendaService.key(root.selectedDay)
         onChosen: (year, month, day) => root.selectedDay = new Date(year, month, day)
     }
