@@ -33,17 +33,17 @@ Singleton {
         objects: root.captureStreams
     }
 
+    // A device nothing can be heard through (Audible) is not tapped: it has no level to show.
     Tap {
         id: outputTap
         sink: true
-        target: Pipewire.defaultAudioSink
+        target: Audible.heard(Pipewire.defaultAudioSink) ? Pipewire.defaultAudioSink : null
     }
 
-    // An input that cannot be heard (Inputs) is not tapped: it has no level to show.
     Tap {
         id: inputTap
         sink: false
-        target: Inputs.heard(Pipewire.defaultAudioSource) ? Pipewire.defaultAudioSource : null
+        target: Audible.heard(Pipewire.defaultAudioSource) ? Pipewire.defaultAudioSource : null
     }
 
     component Tap: Item {

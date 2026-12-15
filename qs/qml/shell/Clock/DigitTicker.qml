@@ -23,9 +23,11 @@ Item {
     property string fontFamily: Theme.latinFontFamily
     property real fontPixelSize: Theme.horizontalDigit
     property int fontWeight: Theme.clockFontWeight
-    // How the glyphs are drawn. Qt's default keeps one small picture of each glyph and stretches it, which
-    // shows as corners on the curves once a digit is display size; the lock screen's clock asks for
-    // Text.CurveRendering, which draws the outlines themselves.
+    // How the glyphs are drawn. Qt's default draws each glyph from one small distance field, stretched, which
+    // scales smoothly with the clock's zoom. At display size that shows as corners on the curves (the lock
+    // screen's clock asks for Text.CurveRendering, which draws the outlines themselves); at a label's size it
+    // thins what falls between pixels, which is why a reading on a panel may ask for Text.NativeRendering
+    // (Theme.readingRender).
     property int renderType: Text.QtRendering
     // Share of the usual duration a roll takes. A display-size digit travels twenty times as far as the bar's,
     // and at the bar's pace that is a jump per frame rather than a roll.

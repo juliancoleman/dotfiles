@@ -69,6 +69,8 @@ Singleton {
     onDurationChanged: Theme.motionDuration = duration
     onSpringOvershootChanged: Theme.springOvershoot = springOvershoot
     onScaleChanged: Theme.scale = scale
+    // A panel lent to the notch is drawn inside the clock's zoom, which glyphs drawn at their size would blur.
+    onPresentationChanged: Theme.readingRender = presentation === "notch" ? Text.QtRendering : Text.NativeRendering
     onLocaleChanged: I18n.locale = locale
     onThemePaletteChanged: {
         Theme.palette = themePalette

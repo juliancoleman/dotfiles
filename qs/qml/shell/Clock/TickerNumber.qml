@@ -16,6 +16,9 @@ Row {
     property int fontWeight: Theme.clockFontWeight
     property string motion: "easeOut"
     property color color: Theme.textPrimary
+    // Theme.readingRender on a panel; the bar's own readings, which zoom with their housing on hover, ask for
+    // Text.QtRendering (see DigitTicker.renderType).
+    property int renderType: Theme.readingRender
 
     property real shown: NaN
     readonly property bool known: !isNaN(shown)
@@ -59,6 +62,7 @@ Row {
         font.family: Theme.latinFontFamily
         font.pixelSize: root.fontPixelSize
         font.weight: root.fontWeight
+        renderType: root.renderType
     }
 
     Slot {
@@ -74,6 +78,7 @@ Row {
             color: root.color
             fontPixelSize: root.fontPixelSize
             fontWeight: root.fontWeight
+            renderType: root.renderType
         }
     }
 
@@ -90,6 +95,7 @@ Row {
             color: root.color
             fontPixelSize: root.fontPixelSize
             fontWeight: root.fontWeight
+            renderType: root.renderType
         }
     }
 
@@ -107,6 +113,7 @@ Row {
             color: root.color
             fontPixelSize: root.fontPixelSize
             fontWeight: root.fontWeight
+            renderType: root.renderType
         }
     }
 
@@ -117,6 +124,7 @@ Row {
         font.family: Theme.latinFontFamily
         font.pixelSize: root.fontPixelSize
         font.weight: root.fontWeight
+        renderType: root.renderType
     }
 
     component Slot: Item {

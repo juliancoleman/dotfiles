@@ -223,6 +223,11 @@ QtObject {
     property string motion: "easeOut"
     property int motionDuration: 250
     property real springOvershoot: 2.0
+    // How a reading's digits (Clock/TickerNumber) are drawn on a panel. Qt's distance-field glyphs thin what
+    // falls between pixels at a label's size (IBM Plex's 4 came out dim and blurred), so a panel that stands
+    // still draws them with FreeType at their size; a panel lent to the notch sits in the clock's zoom, where
+    // only distance fields stay sharp (ClockConfig keeps this in step with `clock.presentation`).
+    property int readingRender: Text.NativeRendering
     // Share of the duration a hover or press layer takes, so it never trails the pointer.
     readonly property real hoverFade: 0.56
     // How far a bar trigger grows under the pointer.

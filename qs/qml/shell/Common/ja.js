@@ -132,6 +132,7 @@ var strings = {
     // Audio
     "No input devices": "入力デバイスがありません",
     "No input can be heard": "聞こえる入力がありません",
+    "No output can be heard": "聞こえる出力がありません",
     "No output devices": "出力デバイスがありません",
 
     // Fans

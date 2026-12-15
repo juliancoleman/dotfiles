@@ -271,6 +271,8 @@ Item {
         readonly property real tailY: root.alongY ? root.diameter - root.room / 2 : (root.diameter - implicitHeight) / 2
         value: root.batteryPercent
         motion: root.motion
+        // The circle zooms with its housing on hover; only distance-field glyphs stay sharp through that.
+        renderType: Text.QtRendering
         opacity: root.closeAction ? 0 : Math.max(0, Math.min(1, root.shownGap))
         fontPixelSize: root.labelSize
         // Inside the ring the digits need the extra weight; beside it they set like the clock's.

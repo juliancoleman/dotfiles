@@ -20,4 +20,4 @@ singleton Meter 1.0 Meter.qml
 IdleWatch 1.0 IdleWatch.qml
 singleton Shortcuts 1.0 Shortcuts.qml
 singleton Lid 1.0 Lid.qml
-singleton Inputs 1.0 Inputs.qml
+singleton Audible 1.0 Audible.qml

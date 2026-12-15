@@ -174,16 +174,17 @@ These processes exist:
 - `Media` — selects the active MPRIS player and emits `mediaEvent`.
 - `Meter` — live output/input signal (dB-scaled peak, 60 dB range) via `pw-record | qs-meter` taps that
   run while `watchers > 0`; `inputInUse` is true when a program other than the taps or a filter chain
-  (`node.link-group`) is capturing. Taps are named `qs-meter` so they can exclude themselves. An input that
-  `Inputs` says cannot be heard is not tapped.
-- `Inputs` — the audio inputs that cannot be heard, judged from one `pw-dump` (asked again when PipeWire's
-  nodes or links change, or the lid), recording nothing: a port that reports nothing plugged in
-  (`available: no`, from the active `Route`, else `EnumRoute`, since an empty jack is never made active);
-  with the lid shut, an internal card's port without a jack (`available: unknown`), as Apple disconnects the
-  built-in microphone in hardware then; and a filter chain's source whose capture stream is fed only by such
-  inputs, or targets a node that doesn't exist. The input page leaves them out ("No input can be heard"
-  when that is all there is); while the default input is one, the microphone fader is read-only, with a
-  struck glyph and no level.
+  (`node.link-group`) is capturing. Taps are named `qs-meter` so they can exclude themselves. A device that
+  `Audible` says nothing can be heard through is not tapped.
+- `Audible` — the audio devices, outputs and inputs, nothing can be heard through, judged from one `pw-dump`
+  (asked again when PipeWire's nodes or links change, or the lid), recording nothing: a port that reports
+  nothing plugged in (`available: no`, from the active `Route`, else `EnumRoute`, since an empty jack is
+  never made active; the MacBook's headphone sink with no headphones); with the lid shut, an input on an
+  internal card's port without a jack (`available: unknown`), as Apple disconnects the built-in microphone
+  in hardware then; and a filter chain whose other half (the source's capture stream, the sink's playback
+  stream) reaches only such devices, or targets a node that doesn't exist. The audio pages leave them out
+  ("No input can be heard" / "No output can be heard" when that is all there is); while the default device
+  is one, its fader is read-only, with a struck glyph and no level.
 
 **`Weather`**
 - `WeatherService` — NWS points/stations/forecast/alerts, Open‑Meteo daily and air quality, GeoClue `where-am-i`.
@@ -328,7 +329,10 @@ calendar's header line grows from the date's height to a button's as the calenda
   at round values, spans with end ticks, the current value a short tick); **fields are written on a line**
   (`Field` underline, `today` on focus). AQI bands appear as a marker, never a gradient.
 - **Reel digits.** Any number that can change is a `Clock/TickerNumber`, so values roll the way the time
-  does. Digits set in `latinFontFamily`, so a locale switch doesn't resize numbers. A reading not known yet
+  does. Digits set in `latinFontFamily`, so a locale switch doesn't resize numbers. On a panel they are drawn
+  with FreeType at their size (`Theme.readingRender`: Qt's distance-field glyphs left IBM Plex's 4 dim and
+  blurred at a label's size); in the notch, whose zoom only distance fields survive, and in the bar's circles,
+  which zoom on hover, they stay distance fields. A reading not known yet
   is a dash on the same reel, so it rolls in when it arrives: the weather circle is there from the start
   whenever a place is set (`WeatherService.expected`), and opens once it has a reading.
 - **The month and its agenda.** The open calendar is a month. A calendar's events go under it, in its

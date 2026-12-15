@@ -149,6 +149,8 @@ PanelHousing {
             motion: root.motion
             fontPixelSize: root.labelSize
             fontWeight: root.alongY ? Font.DemiBold : Theme.clockFontWeight
+            // The circle zooms with its housing on hover; only distance-field glyphs stay sharp through that.
+            renderType: Text.QtRendering
             opacity: root.closeInAnchor ? 0 : 1
             Behavior on opacity {
                 Settle { motion: root.motion }

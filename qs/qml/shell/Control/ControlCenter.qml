@@ -552,15 +552,20 @@ PanelHousing {
                 visible: root.status.output.available || root.status.input.available || Brightness.available
                     || display.visible || KeyboardBacklight.available
 
+                // A device nothing can be heard through (Status/Audible: an empty jack, the lid shut over the
+                // built-in microphone) is drawn in graphite with no level, and can't be set or muted.
                 SliderTile {
+                    readonly property bool heard: Audible.heard(root.status.output.sink)
                     width: parent.width
                     motion: root.motion
                     visible: root.status.output.available
                     title: I18n.tr("Volume")
-                    icon: root.status.output.muted || root.status.output.level <= 0.005 ? "volume-muted" : "volume"
+                    icon: !heard || root.status.output.muted || root.status.output.level <= 0.005 ? "volume-muted" : "volume"
                     value: root.status.output.level
                     muted: root.status.output.muted
-                    meter: Meter.output
+                    adjustable: heard
+                    toggleable: heard
+                    meter: heard ? Meter.output : NaN
                     onMoved: next => {
                         const audio = root.status.output.sink.audio
                         audio.muted = false
@@ -571,10 +576,8 @@ PanelHousing {
                     onOpened: root.page = "output"
                 }
 
-                // An input that cannot be heard (Status/Inputs: nothing plugged in, or the lid shut over the
-                // built-in microphone) is drawn in graphite with no level, and can't be set or muted.
                 SliderTile {
-                    readonly property bool heard: Inputs.heard(root.status.input.sink)
+                    readonly property bool heard: Audible.heard(root.status.input.sink)
                     width: parent.width
                     motion: root.motion
                     visible: root.status.input.available
