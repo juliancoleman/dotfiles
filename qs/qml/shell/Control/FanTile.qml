@@ -175,11 +175,41 @@ Tile {
             height: Theme.lineStrong
         }
 
-        // The same ruler as a SliderTile's fader: quarter ticks, the set part inked, no thumb.
+        // The lowest duty the fan takes (`minimum`, 27% for the GTX 1080's), as a stop on the ruler.
+        readonly property real floor: Math.max(0, Math.min(1, tile.minimum / 100))
+        readonly property real floorX: track.x + Math.round(track.width * floor)
+
+        // The same ruler as a SliderTile's fader: quarter ticks, the set part inked, no thumb. What lies under
+        // the floor can't be set, so the ruler there is only dotted, and a stop crosses it at the floor.
         Rectangle {
-            anchors.fill: track
+            x: lane.floorX
+            y: track.y
+            width: track.x + track.width - x
+            height: track.height
             radius: height / 2
             color: Theme.statusTrack
+        }
+
+        Repeater {
+            model: Math.floor((lane.floorX - track.x) / 4)
+
+            Rectangle {
+                required property int index
+                x: track.x + index * 4
+                y: track.y
+                width: 2
+                height: track.height
+                color: Theme.statusTrack
+            }
+        }
+
+        Rectangle {
+            visible: lane.floor > 0
+            x: lane.floorX - width / 2
+            y: track.y + track.height / 2 - height / 2
+            width: Theme.line
+            height: 9
+            color: Theme.textSecondary
         }
 
         Repeater {
@@ -196,11 +226,11 @@ Tile {
         }
 
         Rectangle {
-            x: track.x
+            x: lane.floorX
             y: track.y
             height: track.height
             radius: height / 2
-            width: Math.max(height, track.width * lane.shown)
+            width: Math.max(height, track.width * (lane.shown - lane.floor))
             color: Theme.textPrimary
         }
 
