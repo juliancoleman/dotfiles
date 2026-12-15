@@ -11,7 +11,8 @@ import ".."
 // `keyboard.offAfter` seconds without input or when the idle screen turns off, and fade back on any input.
 // With `keyboard.adaptive` and a light sensor they also wait for low light: dark in a bright room, lit below
 // that, and dimmer the darker it gets, since lit keys need less there. Setting the level in a bright room
-// lights them anyway, until the room has been dim once.
+// lights them anyway, until the room has been dim once. With the lid shut (`Lid`) the keys are under it: they
+// go dark, the control is not offered, and the sensor is not read.
 // Requires write access to the LED's `brightness` attribute; the NixOS module grants it to `video`.
 Singleton {
     id: root
@@ -20,7 +21,9 @@ Singleton {
     property int maximum: 0
     // What the LED was last told; -1 until one is found.
     property int raw: -1
-    readonly property bool available: maximum > 0 && raw >= 0
+    // There is a light to drive; `available` adds that its keys can be seen, which with the lid shut they can't.
+    readonly property bool present: maximum > 0 && raw >= 0
+    readonly property bool available: present && Lid.known && !Lid.closed
 
     // The user's level: how bright the keys are when lit.
     readonly property real level: ClockConfig.keyboardBrightness
@@ -45,8 +48,8 @@ Singleton {
     readonly property real deadband: 0.05
 
     // The LED fraction wanted now; -1 until there's a backlight and a level to go by.
-    readonly property real wanted: !available || !ClockConfig.loaded ? -1
-        : resting ? 0
+    readonly property real wanted: !present || !ClockConfig.loaded || !Lid.known ? -1
+        : resting || Lid.closed ? 0
         : !adaptive ? level
         : bright ? (forced ? level : 0)
         : level * trim
@@ -91,7 +94,7 @@ Singleton {
 
     onShownChanged: {
         const next = Math.round(shown * maximum)
-        if (!available || next === raw)
+        if (!present || next === raw)
             return
         raw = next
         writer.setText(String(next))

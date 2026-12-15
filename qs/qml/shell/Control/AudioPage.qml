@@ -15,11 +15,14 @@ Item {
     implicitHeight: content.implicitHeight
 
     readonly property var current: input ? Pipewire.defaultAudioSource : Pipewire.defaultAudioSink
+    // Inputs that cannot be heard (Status/Inputs) are not offered.
     readonly property var devices: {
         const list = Pipewire.nodes ? Pipewire.nodes.values : []
-        return list.filter(n => n && n.audio && !n.isStream && n.isSink === !page.input)
+        return list.filter(n => n && n.audio && !n.isStream && n.isSink === !page.input && (!page.input || Inputs.heard(n)))
             .sort((a, b) => page.label(a).localeCompare(page.label(b)))
     }
+    // The fader's device can be heard; an input that can't is drawn in graphite with no level.
+    readonly property bool heard: !input || Inputs.heard(current)
 
     function label(node) {
         return node.description || node.nickname || node.name
@@ -44,12 +47,14 @@ Item {
             visible: !!page.source && page.source.available
             title: page.input ? I18n.tr("Microphone") : I18n.tr("Volume")
             icon: !page.source ? "" : page.input
-                ? (page.source.muted || page.source.level <= 0.005 ? "microphone-muted" : "microphone")
+                ? (!page.heard || page.source.muted || page.source.level <= 0.005 ? "microphone-muted" : "microphone")
                 : (page.source.muted || page.source.level <= 0.005 ? "volume-muted" : "volume")
             value: page.source ? page.source.level : 0
             muted: !!page.source && page.source.muted
-            meter: page.input ? Meter.input : Meter.output
-            meterActive: page.input && Meter.inputInUse
+            adjustable: page.heard
+            toggleable: page.heard
+            meter: !page.heard ? NaN : page.input ? Meter.input : Meter.output
+            meterActive: page.input && page.heard && Meter.inputInUse
             onMoved: next => {
                 const audio = page.source.sink.audio
                 audio.muted = false
@@ -87,7 +92,9 @@ Item {
         Note {
             width: parent.width
             visible: page.devices.length === 0
-            text: page.input ? I18n.tr("No input devices") : I18n.tr("No output devices")
+            // Inputs there, none of them heard: say so rather than that there are none.
+            text: !page.input ? I18n.tr("No output devices")
+                : Object.keys(Inputs.dead).length > 0 ? I18n.tr("No input can be heard") : I18n.tr("No input devices")
         }
     }
 }

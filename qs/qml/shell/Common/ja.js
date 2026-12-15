@@ -32,6 +32,9 @@ var strings = {
     "Events": "予定",
     "Tasks": "タスク",
     "No tasks": "タスクなし",
+    "Done today": "今日の完了",
+    "Done %1": "%1の完了",
+    "Nothing done": "完了なし",
 
     // Control center
     "Control center": "コントロールセンター",
@@ -62,6 +65,7 @@ var strings = {
     "Refresh rate": "リフレッシュレート",
     "Refresh rate · %1": "リフレッシュレート · %1",
     "%1 Hz": "%1 Hz",
+    "turns off after %1": "%1後に消灯",
     "Lock and turn off after": "ロックして消灯するまで",
     "5 min": "5分",
     "10 min": "10分",
@@ -80,6 +84,8 @@ var strings = {
     "Memory": "メモリ",
     "CPU": "CPU",
     "Disk": "ディスク",
+    "Graphics": "グラフィックス",
+    "% wait": "% 待ち",
     "Fans": "ファン",
     "Output": "出力",
     "Input": "入力",
@@ -125,10 +131,12 @@ var strings = {
 
     // Audio
     "No input devices": "入力デバイスがありません",
+    "No input can be heard": "聞こえる入力がありません",
     "No output devices": "出力デバイスがありません",
 
     // Fans
     "%1 rpm": "%1 rpm",
+    "%1%": "%1%",
     "Idle": "停止中",
     "Another session is controlling the fans.": "別のセッションがファンを制御しています。",
     "Manual control isn't enabled on this machine.": "このマシンでは手動制御が有効になっていません。",
@@ -149,8 +157,11 @@ var strings = {
     "No window": "ウインドウなし",
     "1 window": "1個のウインドウ",
     "%1 windows": "%1個のウインドウ",
-    "1 process": "1個のプロセス",
-    "%1 processes": "%1個のプロセス",
+    "<1 min": "1分未満",
+    "%1 h %2 min": "%1時間%2分",
+    "%1 d %2 h": "%1日%2時間",
+    "MB": "MB",
+    "GB": "GB",
     "Nothing open": "開いているアプリはありません",
     "Quit": "終了",
     "Force quit": "強制終了",

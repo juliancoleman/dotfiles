@@ -39,10 +39,11 @@ Singleton {
         target: Pipewire.defaultAudioSink
     }
 
+    // An input that cannot be heard (Inputs) is not tapped: it has no level to show.
     Tap {
         id: inputTap
         sink: false
-        target: Pipewire.defaultAudioSource
+        target: Inputs.heard(Pipewire.defaultAudioSource) ? Pipewire.defaultAudioSource : null
     }
 
     component Tap: Item {

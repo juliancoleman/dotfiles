@@ -58,6 +58,8 @@ qs.nixosModules.default
 | `fanControl.defaultMinimumPercent` | ints.between 0 100 | `0` — floor for discovered fans |
 | `fanControl.thermal.warningCelsius` / `.criticalCelsius` | number | `85` / `95` (asserted warning < critical) |
 | `fanControl.devices` | listOf device | `[ ]` — empty means discover |
+| `fanControl.nvidia.enable` | bool | `true` when `services.xserver.videoDrivers` has `"nvidia"` — NVIDIA GPU fans through NVML (see *Fan control*) |
+| `fanControl.nvidia.library` | path | `"${config.hardware.nvidia.package}/lib/libnvidia-ml.so.1"` |
 
 With `devices = [ ]` the helper discovers the hardware itself (see *Fan control*). Each explicit
 `fanControl.devices.*` entry instead names `identity` (the hwmon `name`), `channels` (non-empty list of
@@ -154,8 +156,8 @@ nor rewritten into the file. Keys and accepted values (defaults from `config/def
 | `launcher.photos` | `""` or `http(s)://host[:port]` | `""` | Immich library the launcher searches for photos (set by hand; the API key goes in `photos.key` beside this file) |
 | `agenda.calendar` | `""` or the `http(s)://…` URL of a CalDAV calendar collection | `""` | Calendar whose events the open calendar lists under the month for the chosen day, with a dot on each day that has any (set by hand, with `agenda.user`; the password goes in `calendar.key` beside this file, mode 600). The server must answer a `calendar-query` REPORT with `expand` (Radicale does) |
 | `agenda.user` | string without spaces or `:` | `""` | User to sign in to that calendar as; a login that can only read is enough |
-| `agenda.tracker` | `""` or a path (`~/…` allowed) | `""` | An Obsidian tracker folder (the one holding `Issues/`, one note per issue) whose issues the open calendar lists beside the month, as tasks, by their titles |
-| `agenda.lanes` | list of status names | `["Doing", "Next"]` | The statuses whose issues are listed, in this order; within a status by the issue's `order`, then by its number |
+| `agenda.tracker` | `""` or a path (`~/…` allowed) | `""` | An Obsidian tracker folder (the one holding `Issues/`, one note per issue) whose issues the open calendar lists beside the month, as tasks, by their titles: those in `agenda.lanes`, then those done on the chosen day (a status of type `completed` in Cairn's settings, by `completed`) |
+| `agenda.lanes` | list of status names | `["Doing", "Next"]` | The statuses whose issues are listed, in this order, each under its name; within a status by the issue's `order`, then by its number |
 | `status.batteryPercentage` | `always` `low` | `low` | When the battery percentage is shown |
 | `notifications.doNotDisturb` | bool | `false` | No peek card, no badge; notifications still queue |
 | `weather.enabled` | bool | `true` | Show the weather circle |
@@ -212,6 +214,21 @@ guarded by every in-range input on `k10temp`, `coretemp`, `zenpower`, `cpu_therm
 `amdgpu`; with none present the helper reports unavailable and the shell stays read-only. Any manual
 write enters manual mode first, then sets the duty: nct6775-class chips reject `pwmN` writes while
 automatic (EBUSY).
+
+NVIDIA GPUs (`fanControl.nvidia.enable`): the helper loads the driver's NVML (`fanControl.nvidia.library`,
+passed as `--nvml`) at run time, and each GPU fan the driver lets it set becomes one more fan: `nvidia<gpu>:fan<n>`,
+`kind` `gpu`, labelled `GPU` (`GPU fan N` on a card with several, `GPU N` / `GPU N fan M` with several
+cards). It reports the speed NVML reports, as a
+percentage of the fan's rated speed (the setpoint while manual), and the rpm where the driver gives one
+(otherwise `rpm` is `-1` and the shell shows the percentage). Manual settings stay within NVML's
+minimum and maximum (and `defaultMinimumPercent`); "auto" is the driver's own curve
+(`nvmlDeviceSetDefaultFanSpeed_v2`), which the helper selects when it starts, on `--restore`, and on every
+release. Each GPU's temperature joins the thermal guard at `warningCelsius`, and at `criticalCelsius` or the
+GPU's slowdown temperature, whichever is lower. The driver accepts a fan command only from a caller holding
+`CAP_SYS_ADMIN` at that moment, so the unit leaves the helper that capability (kept out of its effective set
+except around those commands) and access to the NVIDIA device nodes. A driver that won't load, or a GPU
+without settable fans, leaves the helper with its hwmon fans; a host whose hwmon offers nothing still gets
+its GPU fans.
 
 ## Secure prompt
 

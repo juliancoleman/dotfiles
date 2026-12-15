@@ -4,14 +4,16 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Requires write access to the backlight's `brightness` attribute; the NixOS module grants it to `video`.
+// Requires write access to the backlight's `brightness` attribute; the NixOS module grants it to `video`. A
+// backlight is a laptop panel's, so with the lid shut (`Lid`) there is nothing to see it by: it is then not
+// offered, and the control center shows the plain Display tile instead.
 Singleton {
     id: root
 
     property string device: ""
     property int raw: -1
     property int maximum: 0
-    readonly property bool available: maximum > 0 && raw >= 0
+    readonly property bool available: maximum > 0 && raw >= 0 && Lid.known && !Lid.closed
     readonly property real level: available ? Math.max(0, Math.min(1, raw / maximum)) : 0
     readonly property int stepSize: Math.max(1, Math.round(maximum * 0.05))
     readonly property int floor: Math.max(1, Math.round(maximum * 0.01))
@@ -131,7 +133,7 @@ Singleton {
         interval: 200
         repeat: true
         triggeredOnStart: true
-        running: root.device !== "" && root.watchers > 0
+        running: root.available && root.watchers > 0
         onTriggered: current.reload()
     }
 }

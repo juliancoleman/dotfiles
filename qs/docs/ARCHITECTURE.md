@@ -12,7 +12,9 @@ These processes exist:
    (`PanelWindow`, `WlrLayer.Overlay`) per output, plus three `IpcHandler`s (`launcher`, `settings`,
    `status`). All state is QML singletons inside this one process; compositor services come from
    Quickshell's native modules (`Quickshell.Services.*`, `FileView`, `Socket`, `Process`).
-2. **`qs-fan-helper`** (`fan-helper/`, root, systemd socket‑activated at `/run/qs-fan-helper.sock`).
+2. **`qs-fan-helper`** (`fan-helper/`, root, systemd socket‑activated at `/run/qs-fan-helper.sock`). It drives
+   hwmon PWM channels (`sysfs.rs`) and, given `--nvml`, NVIDIA GPU fans through the driver's NVML loaded at
+   run time (`nvml.rs`, `gpu.rs`); `controller.rs` puts both behind one set of fans and one thermal guard.
 3. **`qs-secret`** (`secure-helper/`, invoked as `qs-askpass` or `pinentry-qs`), a short‑lived client that
    connects to the shell's secure socket and exits.
 4. **`qs-meter`** (`meter-helper/`), a stdin→stdout filter: raw s16 mono PCM in, `peak rms` lines out at
@@ -39,12 +41,21 @@ These processes exist:
 
 **`Control`**
 - `FanControl` — client of the fan helper socket; holds the lease while fans are shown or manually set.
-- `FanSource` — fan RPM straight from sysfs when the helper isn't reporting them.
+  `fastest`, the grid's summary, is the fastest measured fan, GPU included; a fan reported with rpm -1
+  (nothing measures it) leaves it alone, and its row shows its percentage instead (`FanSource.speedText`).
+- `FanSource` — fan RPM straight from sysfs when the helper isn't reporting them (hwmon only: no GPU fan
+  of NVIDIA's is in sysfs).
 - `DualSenseLights` — DualSense/DualSense Edge lightbars (`/sys/class/leds/inputN:rgb:indicator` under a
   `054C:0CE6`/`054C:0DF2` HID device, matched to the Bluetooth address by `/sys/class/input/inputN/uniq`, looked
   up only when a gamepad connects); paints each controller saved in `dualsense`, running its effect at 25 fps
   and easing every change over 400 ms, writing `multi_intensity` through one long-lived `sh` fed over stdin.
-- `SystemSource` — CPU/memory usage samples for the usage tiles.
+- `SystemSource` — the usage tiles' readings, sampled every 1.5 s while the grid shows: CPU, memory and disk
+  use; the CPU's temperature (k10temp Tctl/Tdie, coretemp's package, found once); memory pressure (PSI
+  `some avg10` from `/proc/pressure/memory`); and, where `nvidia-smi` exists, the card's use, temperature and
+  draw (no X server needed). What a machine doesn't report stays NaN and its column or line isn't drawn
+  (`hasPressure`, `hasCpuTemperature`, `hasGpu`). `UsageTile` takes the columns and the numbers apart
+  (`readings`, `values`), so a new sample rolls the digits instead of rebuilding the tile. Temperatures are
+  shown in `weather.units`.
 - `WiredSource` — NetworkManager global switch and default route via `nmcli`/`ip`.
 - `RunningApps` — the user's apps and services for the control center's Running page, polled while it or
   the grid shows. One `sh` pass over `/proc` (builtins only) lists this user's processes with parent,
@@ -56,7 +67,19 @@ These processes exist:
   spawns), and parent to child. The group holding the shell is left out. X11 windows, which niri reports
   under xwayland-satellite's pid, are matched by app id. `Opener.start` (what `AppSearch.launch` uses)
   starts apps through `systemd-run --user --scope` in `app-qs-<escaped desktop id>-<random>.scope` so later
-  groupings are exact.
+  groupings are exact. Each app also has its use (`usage`, kept apart from `apps` so a new reading rolls
+  the row's digits instead of rebuilding the row): memory as PSS summed over its processes
+  (`smaps_rollup`, so what a browser's processes share is counted once rather than in each, as RSS would;
+  each read walks the process's page tables, about a second of kernel time for Brave and a few Electron
+  apps together, so it is weighed every 15 s while shown, in a pass of its own); its run time from its
+  earliest process's start (`stat` field 22 against `/proc/uptime`), in whole minutes; and its median CPU
+  over the last hour, a share of the whole machine as the CPU ring is. The median needs the hour before
+  the page opens, so a sampler runs from the shell's start: every 30 s one `sh` pass (builtins only, about
+  20 ms of CPU) reads each of the user's processes' utime + stime and start. An interval holds what every
+  process present at both ends used (a pid whose start moved is another process); intervals older than
+  an hour, and dead pids, are dropped, and a pass that comes late (the machine slept) starts over. An
+  app's median is over the intervals that began after it started, so its CPU is a dash until one has;
+  processes that ended within the hour no longer count toward it.
 
 **`Launcher`**
 - `LauncherState` — open/closed and which output (`screenName`) the launcher is on.
@@ -92,11 +115,17 @@ These processes exist:
   the config file (`--variable key@… --expand-user`). A time written in a named zone is turned into a
   moment by `date` (`TZ="…"`), since the QML engine knows no zones. Events are filed by day (`days`), which
   the month grid reads for its dots. Tasks (`agenda.tracker`, `agenda.lanes`): the issues of an Obsidian
-  tracker folder, one note each in `<tracker>/Issues` with its properties between `---` lines, whose
-  `status` is one of the lanes; listed by `title`, in the lanes' order, then by `order`, then by the
-  identifier's number. One `grep` prints the three properties' lines of every note and `Agenda/issues.js`
-  reads them line by line, values as text (no YAML is parsed); a long-lived `gio monitor` on the folder
-  says when to read again, and the calendar opening does too.
+  tracker folder, one note each in `<tracker>/Issues` with its properties between `---` lines. `tasks` are
+  those whose `status` is one of the lanes, by `title`, in the lanes' order, then by `order`, then by the
+  identifier's number; `done` are the others whose status is done, latest `completed` first (a moment, or
+  a day alone, local time), then by number. A status is done when its type in Cairn's settings
+  (`<vault>/.obsidian/plugins/cairn-tracker/data.json`, the vault being the nearest folder above the
+  tracker with an `.obsidian`) is `completed`, so a canceled issue is not done; without the settings, or for
+  a status they do not name, an issue with `completed` set is, as Cairn's FORMAT.md allows. A note with
+  `deleted` set is skipped. One `sh` prints the five properties' lines of every note (`grep`) and then the
+  settings, and `Agenda/issues.js` reads them line by line, values as text (no YAML is parsed); a long-lived
+  `gio monitor` on the folder says when to read again, and the calendar opening does too (which is when a
+  change to the settings alone is seen).
 
 **`Settings`**
 - `SettingsModel` — every setting's control, `get`/`set` against `ClockConfig`, shared by pages and launcher.
@@ -113,15 +142,20 @@ These processes exist:
 **`Status`**
 - `Brightness` — reads/writes `/sys/class/backlight/*/brightness` through `FileView`; sysfs has no inotify, so
   it polls only while a slider shows it, and a key step reads the live value first. `chosen()` marks the
-  user's own changes (keys, slider) apart from `follow()`, AutoBrightness's writes.
+  user's own changes (keys, slider) apart from `follow()`, AutoBrightness's writes. Not `available` while the
+  lid is shut (`Lid`): the control center then shows the Display tile, and AutoBrightness stops reading the
+  sensor.
+- `Lid` — logind's `LidClosed` (it announces changes), read once and then through `gdbus monitor`; `known`
+  once logind has answered, which the backlight and the keyboard's light wait for.
 - `AmbientLight` — the IIO light sensor (`in_illuminance_input`), read once a second while `watchers > 0` and
   smoothed in log space (`level` = `log10(1+lux)`); `sampled()` after each reading.
 - `AutoBrightness` — while `display.autoBrightness` is on, follows `AmbientLight` and ramps the backlight to
   `0.06 + 0.22·level` plus `display.brightnessBias` (3% deadband). The brightness sliders go read-only
   (`SliderTile.adjustable`) meanwhile; a key step (`chosen()`) becomes the new bias instead of being
   overridden.
-- `KeyboardBacklight` — sole writer of `/sys/class/leds/*kbd_backlight/brightness`. `wanted` is
-  `keyboard.brightness` while in use and 0 while `resting`: an `IdleWatch` (ext-idle-notify) at
+- `KeyboardBacklight` — sole writer of `/sys/class/leds/*kbd_backlight/brightness`. `present` says there is
+  a light; `available` adds that the lid is open, and only then is the control offered. `wanted` is 0 with
+  the lid shut, else `keyboard.brightness` while in use and 0 while `resting`: an `IdleWatch` (ext-idle-notify) at
   `keyboard.offAfter` that ignores inhibitors, or one at `display.screenOff` that honors them, as hypridle's
   listener does. `IdleWatch` is Quickshell's `IdleMonitor` re-armed whenever its wait changes, since the
   monitor keeps the timeout it was enabled with. With `keyboard.adaptive` it follows `AmbientLight` only
@@ -140,7 +174,16 @@ These processes exist:
 - `Media` — selects the active MPRIS player and emits `mediaEvent`.
 - `Meter` — live output/input signal (dB-scaled peak, 60 dB range) via `pw-record | qs-meter` taps that
   run while `watchers > 0`; `inputInUse` is true when a program other than the taps or a filter chain
-  (`node.link-group`) is capturing. Taps are named `qs-meter` so they can exclude themselves.
+  (`node.link-group`) is capturing. Taps are named `qs-meter` so they can exclude themselves. An input that
+  `Inputs` says cannot be heard is not tapped.
+- `Inputs` — the audio inputs that cannot be heard, judged from one `pw-dump` (asked again when PipeWire's
+  nodes or links change, or the lid), recording nothing: a port that reports nothing plugged in
+  (`available: no`, from the active `Route`, else `EnumRoute`, since an empty jack is never made active);
+  with the lid shut, an internal card's port without a jack (`available: unknown`), as Apple disconnects the
+  built-in microphone in hardware then; and a filter chain's source whose capture stream is fed only by such
+  inputs, or targets a node that doesn't exist. The input page leaves them out ("No input can be heard"
+  when that is all there is); while the default input is one, the microphone fader is read-only, with a
+  struck glyph and no level.
 
 **`Weather`**
 - `WeatherService` — NWS points/stations/forecast/alerts, Open‑Meteo daily and air quality, GeoClue `where-am-i`.
@@ -290,13 +333,22 @@ calendar's header line grows from the date's height to a button's as the calenda
   whenever a place is set (`WeatherService.expected`), and opens once it has a reading.
 - **The month and its agenda.** The open calendar is a month. A calendar's events go under it, in its
   own column: an "Events" caption that names the chosen day, then that day's events. A day with events
-  carries a dot, and a day is then a `HoverButton` (not a Tab stop: the arrow keys turn months): the
-  chosen day wears a ring, today keeps its ink. A tracker's issues go in a second column beside the month
-  across a vertical rule, headed "Tasks" on the month header's line and rule; along a side bar the month
-  keeps the side next to the time, under a top or bottom bar the tasks are to its right. The panel is as
-  tall as the taller column asks, up to `ClockWidget.agendaLimit`, past which that column scrolls; the
-  month never moves. Events lead with their time, tasks with an open circle; neither is pressed, so
-  neither is a row. Without an agenda the calendar is drawn as it always was.
+  carries a dot. With a calendar or a tracker a day is a `HoverButton` (not a Tab stop: the arrow keys turn
+  months): the chosen day wears a ring, today keeps its ink. A tracker's issues go in a second column
+  beside the month across a vertical rule, headed "Tasks" on the month header's line and rule; along a side
+  bar the month keeps the side next to the time, under a top or bottom bar the tasks are to its right.
+  There each lane with issues has its status's name as a `SectionHeader`, then come the issues done on the
+  chosen day under "Done today" or "Done" and the day, or a `Note` when none was; picking a day scrolls
+  the column to that list. The panel is as tall as the taller column asks, up to `ClockWidget.agendaLimit`,
+  past which that column scrolls; the month never moves. Events lead with their time, tasks with an open
+  circle, filled and in `textSecondary` once done; neither is pressed, so neither is a row. Without an
+  agenda the calendar is drawn as it always was.
+- **Tasks move as the tracker changes.** `Agenda/TasksPane` keeps its rows in a `ListModel` by key (the
+  issue's note name), so a reading that changes nothing moves nothing. A row that arrives grows and fades
+  in, one that leaves fades out and collapses, and one that changes place (an issue done, from its lane to
+  the done list, its circle filling) is laid out at once and drawn from where it stood, easing into place.
+  What the calendar opens on, and a newly picked day, arrive whole; the picked day's done list fades in.
+  The column tells the clock the height it will have at rest, so the panel moves once per change.
 - **Ring readouts.** A live 0..1 reading (meter, usage, battery) may ring its glyph (`Status/StatusArc`);
   never the setpoint its own slider already shows.
 - **Drawn glyphs.** Icons are `StatusGlyph` stroke paths (Lucide), never an icon font.
@@ -360,8 +412,15 @@ policy (discovery defaults or an explicit device/channel allowlist with `minimum
 root‑owned `/etc/qs/fan-policy.json`, and a 200 ms watchdog revokes manual control on lease expiry,
 disconnect, or a thermal sensor at `criticalCelsius`. "Auto" is the `pwmN_enable` value the firmware had
 before the helper first touched a channel, remembered in `/run/qs-fan-helper/baseline.json`
-(`RuntimeDirectoryPreserve`) so `ExecStopPost --restore` after a crash can put it back. The service runs
-with an empty capability set under a strict systemd sandbox.
+(`RuntimeDirectoryPreserve`) so `ExecStopPost --restore` after a crash can put it back. For a GPU fan it
+is the driver's own curve (`nvmlDeviceSetDefaultFanSpeed_v2`), which needs nothing remembered; each GPU's
+temperature guards with the hwmon sensors (critical at `criticalCelsius` or the GPU's slowdown
+temperature, whichever is lower), and a critical reading anywhere returns every fan to auto. The service
+runs under a strict systemd sandbox with an empty capability set, except that with NVIDIA fans
+(`fanControl.nvidia.enable`) it keeps `CAP_SYS_ADMIN` and may open the driver's device nodes
+(`DeviceAllow = char-nvidia`): the driver refuses a fan command from a caller not holding that capability
+at the moment of the call. The helper keeps it permitted but not effective, and raises it on the calling
+thread only around `nvmlDeviceSetFanSpeed_v2`/`SetDefaultFanSpeed_v2` (capabilities are per thread).
 
 **Backlights and lightbars**. The NixOS udev rules `chgrp video` + `chmod g+w` on
 `/sys/class/backlight/*/brightness` and `/sys/class/leds/*kbd_backlight/brightness`, and `chgrp users` +
@@ -411,8 +470,11 @@ size, opacity and corner radii. It runs off screen, beside the running shell, on
   filesystem group permissions and the shell relies on the client‑supplied `pid` plus `/proc`.
 - Secrets are prompted on `Quickshell.screens[0]` only.
 - Discovery guards manual control only with sensors from a fixed driver list (`k10temp`, `coretemp`,
-  `zenpower`, `cpu_thermal`, `soc_thermal`, `amdgpu`); a host with none of them is read-only unless
-  `fanControl.devices` names its sensors explicitly.
+  `zenpower`, `cpu_thermal`, `soc_thermal`, `amdgpu`); a host with none of them has read-only hwmon fans
+  unless `fanControl.devices` names its sensors explicitly (its NVIDIA GPU fans, guarded by the GPU's own
+  temperature, are still offered).
+- The helper returns every NVIDIA GPU fan to the driver's curve when it starts, so a manual GPU fan speed
+  another tool set before it is undone.
 - The config file is reloaded on every change but a parse error leaves the previous document in place and
   logs `qs config: <error>`.
 - The agenda knows events from the first of last month to thirteen months on; months outside that show

@@ -121,6 +121,17 @@ PanelHousing {
         return hours > 0 ? hours + ":" + String(minutes % 60).padStart(2, "0") : I18n.tr("%1 min").arg(minutes)
     }
 
+    // A part's temperature in the units the weather is read in.
+    function degrees(celsius) {
+        return ClockConfig.weatherUnits === "metric" ? celsius : celsius * 9 / 5 + 32
+    }
+
+    // The screen-off time as its setting names it ("10 min", "1 hr").
+    readonly property string screenOffLabel: {
+        const choice = SettingsModel.controls.screenOff.choices.find(entry => entry.value === String(ClockConfig.screenOffMinutes))
+        return choice ? I18n.tr(choice.label) : I18n.tr("%1 min").arg(ClockConfig.screenOffMinutes)
+    }
+
     readonly property var wifiDevice: {
         const list = Networking.devices ? Networking.devices.values : []
         for (let i = 0; i < list.length; ++i) {
@@ -143,17 +154,20 @@ PanelHousing {
     // The sources are shared by every screen's panel; each counts the panels showing it and polls (or runs
     // its meter taps) only while one does. A source is wanted only on the pages that show it: the grid has
     // the meters, usage, brightness, fans, what's running and (without Wi-Fi) wired; the audio pages their
-    // meter; the fans, Ethernet, display and running pages their own.
+    // meter; the fans, Ethernet, display and running pages their own. Only the running page weighs the apps'
+    // memory (`RunningApps.readers`), which costs about a second of kernel time each time.
     readonly property bool gridShown: opened && page === ""
     readonly property bool metersShown: gridShown || opened && (page === "output" || page === "input")
     readonly property bool fansShown: gridShown || opened && page === "fans"
     readonly property bool brightnessShown: gridShown || opened && page === "display"
     readonly property bool wiredWatched: !wifiDevice && (gridShown || opened && page === "ethernet")
     readonly property bool appsShown: gridShown || opened && page === "apps"
+    readonly property bool appsRead: opened && page === "apps"
     onGridShownChanged: SystemSource.watchers += gridShown ? 1 : -1
     onBrightnessShownChanged: Brightness.watchers += brightnessShown ? 1 : -1
     onMetersShownChanged: Meter.watchers += metersShown ? 1 : -1
     onAppsShownChanged: RunningApps.watchers += appsShown ? 1 : -1
+    onAppsReadChanged: RunningApps.readers += appsRead ? 1 : -1
     onFansShownChanged: {
         const delta = fansShown ? 1 : -1
         FanSource.watchers += delta
@@ -175,6 +189,8 @@ PanelHousing {
             WiredSource.watchers -= 1
         if (appsShown)
             RunningApps.watchers -= 1
+        if (appsRead)
+            RunningApps.readers -= 1
     }
 
     // The header reads the same on every edge and in both housings: where you are at the left (the
@@ -560,16 +576,22 @@ PanelHousing {
                     onOpened: root.page = "output"
                 }
 
+                // An input that cannot be heard (Status/Inputs: nothing plugged in, or the lid shut over the
+                // built-in microphone) is drawn in graphite with no level, and can't be set or muted.
                 SliderTile {
+                    readonly property bool heard: Inputs.heard(root.status.input.sink)
                     width: parent.width
                     motion: root.motion
                     visible: root.status.input.available
                     title: I18n.tr("Microphone")
-                    icon: root.status.input.muted || root.status.input.level <= 0.005 ? "microphone-muted" : "microphone"
+                    icon: !heard || root.status.input.muted || root.status.input.level <= 0.005
+                        ? "microphone-muted" : "microphone"
                     value: root.status.input.level
                     muted: root.status.input.muted
-                    meter: Meter.input
-                    meterActive: Meter.inputInUse
+                    adjustable: heard
+                    toggleable: heard
+                    meter: heard ? Meter.input : NaN
+                    meterActive: heard && Meter.inputInUse
                     onMoved: next => {
                         const audio = root.status.input.sink.audio
                         audio.muted = false
@@ -604,7 +626,7 @@ PanelHousing {
                     toggleable: false
                     title: I18n.tr("Display")
                     subtitle: Displays.outputs.map(output => I18n.tr("%1 Hz").arg(Displays.hertz(output.current)))
-                        .join(" · ")
+                        .join(" · ") + (Idle.installed ? " · " + I18n.tr("turns off after %1").arg(root.screenOffLabel) : "")
                     onOpened: root.page = "display"
                 }
 
@@ -630,11 +652,27 @@ PanelHousing {
             UsageTile {
                 width: parent.width
                 motion: root.motion
+                values: ({
+                    memory: SystemSource.memory,
+                    memoryPressure: SystemSource.memoryPressure,
+                    cpu: SystemSource.cpu,
+                    cpuTemperature: root.degrees(SystemSource.cpuTemperature),
+                    gpu: SystemSource.gpu,
+                    gpuTemperature: root.degrees(SystemSource.gpuTemperature),
+                    gpuPower: SystemSource.gpuPower,
+                    disk: SystemSource.disk
+                })
                 readings: [
-                    { icon: "memory", name: I18n.tr("Memory"), value: SystemSource.memory },
-                    { icon: "cpu", name: I18n.tr("CPU"), value: SystemSource.cpu },
-                    { icon: "disk", name: I18n.tr("Disk"), value: SystemSource.disk }
-                ]
+                    { icon: "memory", name: I18n.tr("Memory"), key: "memory",
+                      details: SystemSource.hasPressure ? [{ key: "memoryPressure", suffix: I18n.tr("% wait") }] : [] },
+                    { icon: "cpu", name: I18n.tr("CPU"), key: "cpu",
+                      details: SystemSource.hasCpuTemperature ? [{ key: "cpuTemperature", suffix: "°" }] : [] }
+                ].concat(SystemSource.hasGpu ? [
+                    { icon: "gpu", name: I18n.tr("Graphics"), key: "gpu",
+                      details: [{ key: "gpuTemperature", suffix: "°" }, { key: "gpuPower", suffix: " W" }] }
+                ] : []).concat([
+                    { icon: "disk", name: I18n.tr("Disk"), key: "disk" }
+                ])
             }
 
             Rule { width: parent.width }
