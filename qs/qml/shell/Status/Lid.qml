@@ -16,10 +16,11 @@ Singleton {
     // doesn't light the keys or read the sensor for the moment before it knows.
     property bool known: false
 
-    // gdbus prints through stdio, which holds lines back in a pipe; stdbuf gives it a line at a time.
+    // gdbus prints through stdio, which holds lines back in a pipe; stdbuf gives it a line at a time. setpriv
+    // ends it with the shell, as in Session.
     readonly property string listen: "busctl get-property org.freedesktop.login1 /org/freedesktop/login1"
         + " org.freedesktop.login1.Manager LidClosed;"
-        + " exec stdbuf -oL gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1"
+        + " exec setpriv --pdeathsig TERM stdbuf -oL gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1"
 
     Process {
         id: listener

@@ -314,10 +314,10 @@ Singleton {
     }
 
     // The watch on the issues' folder. Once it is in place the notes are read again, for what changed
-    // between the last reading and then.
+    // between the last reading and then. setpriv ends it with the shell, as in Status/Session.
     Process {
         id: watcher
-        command: ["gio", "monitor", "-d", root.issuesFolder]
+        command: ["setpriv", "--pdeathsig", "TERM", "gio", "monitor", "-d", root.issuesFolder]
         stdout: SplitParser {
             onRead: gather.start()
         }

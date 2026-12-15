@@ -18,13 +18,15 @@ Singleton {
     property bool known: false
     signal lockRequested()
 
-    // gdbus prints through stdio, which holds lines back in a pipe; stdbuf gives it a line at a time.
+    // gdbus prints through stdio, which holds lines back in a pipe; stdbuf gives it a line at a time. It never
+    // ends by itself, and a shell that is killed doesn't end it either, so setpriv has the kernel end it with
+    // the shell (a parent-death signal), rather than one more being left behind at every restart.
     readonly property string listen: "id=${XDG_SESSION_ID:-$(loginctl show-user \"$(id -un)\" -p Display --value)};"
         + " path=$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager"
         + " GetSession s \"$id\" | cut -d'\"' -f2);"
         + " [ -n \"$path\" ] || exit 1;"
         + " busctl get-property org.freedesktop.login1 \"$path\" org.freedesktop.login1.Session LockedHint;"
-        + " exec stdbuf -oL gdbus monitor --system --dest org.freedesktop.login1 --object-path \"$path\""
+        + " exec setpriv --pdeathsig TERM stdbuf -oL gdbus monitor --system --dest org.freedesktop.login1 --object-path \"$path\""
 
     Process {
         id: listener
