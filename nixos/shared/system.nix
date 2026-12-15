@@ -276,6 +276,10 @@ in
   hardware.ledger.enable = true;
   hardware.keyboard.zsa.enable = true;
   services.udev.packages = [ pkgs.trezor-udev-rules ];
+  # The OnlyKey rules give older OnlyKeys (Teensy IDs 16c0:04xx) to the group `plugdev`, which NixOS
+  # does not make; udev then logs "Unknown group" on every reload. An empty group quiets that. This
+  # OnlyKey (1d50:60fc) is matched by its own rule, open to everyone.
+  users.groups.plugdev = { };
 
   # Brave installs the Phantom wallet extension by its store ID, the one phantom.com/download links to,
   # so a look-alike cannot be picked by mistake. It can be switched off in the browser; removed, it returns.

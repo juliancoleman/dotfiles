@@ -171,6 +171,10 @@ in
         RestartSec = "500ms";
         # It holds a password for a moment; a crash must not write its memory to disk.
         LimitCORE = 0;
+        # When the compositor quits at logout, the lock loses its Wayland connection and exits with 255 just
+        # as the session stops it; without this the unit would sit "failed" until the next login. Restart
+        # is "always", so this changes only how that exit is recorded.
+        SuccessExitStatus = 255;
         Environment = [ "QS_CONFIG_FILE=${cfg.paths.configFile}" ]
           ++ lib.optional (cfg.wallpaper != null) "QS_WALLPAPER=${wallpaperPath}";
       };
