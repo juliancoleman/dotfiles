@@ -173,6 +173,9 @@ binds {
     Shift+Print { spawn "niri-screenshot-region"; }
     Ctrl+Print { spawn "niri-screenshot-window"; }
     Super+Shift+S { spawn "niri-screenshot-region"; }
+    Super+Ctrl+3 { spawn "niri-screenshot"; }
+    Super+Ctrl+4 { spawn "niri-screenshot-region"; }
+    Super+Ctrl+5 { spawn "niri-record-toggle"; }
 
     // Screen recording (toggle); Super+Print is what the Voyager sends from Esc+P.
     Super+Print { spawn "niri-record-toggle"; }
