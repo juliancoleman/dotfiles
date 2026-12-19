@@ -18,6 +18,13 @@ let
     "application/json" "application/toml" "application/yaml" "application/x-yaml" "application/xml" "text/xml"
     "application/sql" "application/x-desktop" "application/x-kdl"
   ];
+  # Video and audio open in Brave: what yazi's "play" and anything else using xdg-open hands them to. Only the
+  # formats Brave plays itself.
+  mediaTypes = [
+    "video/mp4" "video/webm" "video/ogg"
+    "audio/mpeg" "audio/ogg" "audio/opus" "audio/flac" "audio/x-flac" "audio/wav" "audio/x-wav"
+    "audio/mp4" "audio/x-m4a" "audio/webm"
+  ];
   # Scheduled agent runs written as notes in the vault; see automations.sh.
   automations = pkgs.writeShellApplication {
     name = "automations";
@@ -247,6 +254,7 @@ in
   home.activation.defaultApps = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     ${pkgs.xdg-utils}/bin/xdg-mime default files.desktop inode/directory
     ${pkgs.xdg-utils}/bin/xdg-mime default editor.desktop ${lib.concatStringsSep " " textTypes}
+    ${pkgs.xdg-utils}/bin/xdg-mime default com.brave.Browser.desktop ${lib.concatStringsSep " " mediaTypes}
   '';
   # `g n` in yazi goes to the NAS, as `g h` goes home.
   xdg.configFile."yazi/keymap.toml".text = ''
