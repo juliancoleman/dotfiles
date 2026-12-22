@@ -226,6 +226,7 @@ in
     jujutsu
     lazygit
     mise
+    gcc
     neovim
     ripgrep
     stow
@@ -294,6 +295,8 @@ in
 
   # ── Nix settings ──
   nixpkgs.config.allowUnfree = true;
+  # mise and uv install prebuilt tools, which expect the usual dynamic loader.
+  programs.nix-ld.enable = true;
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
   # Everything comes from the flake; no channels.
   nix.channel.enable = false;
