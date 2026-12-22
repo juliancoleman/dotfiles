@@ -26,15 +26,15 @@ let
   kernel = asahi.buildLinux {
     inherit (asahi) stdenv lib;
     pname = "linux-asahi";
-    version = "7.3.8";
-    modDirVersion = "7.3.8";
+    version = "7.3.10";
+    modDirVersion = "7.3.10";
     extraMeta.branch = "7.3";
     src = asahi.fetchFromGitHub {
       owner = "AsahiLinux";
       repo = "linux";
-      # fairydust as of 2026-12-07
-      rev = "db9cdf3dbac359ab05efc0acb7e9745e076a0de5";
-      hash = "sha256-5gs1Fnz3TtQblmdj29zX1cvjpUDbjJZh6bOshGq/zvo=";
+      # fairydust as of 2026-12-21 (7.3.10, which has the fix for CVE-2026-145930)
+      rev = "31f16a7e405993631cefda7a90e7c902f105b5f5";
+      hash = "sha256-FEE6avgsWqFVTn75AePl//XuWR3QcAuFaz0jvU6ZEaw=";
     };
     kernelPatches = asahi.linux-asahi.kernel.kernelPatches ++ [
       {

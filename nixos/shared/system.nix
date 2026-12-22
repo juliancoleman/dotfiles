@@ -120,7 +120,6 @@ in
   };
 
   # ── Security ──
-  security.sudo.wheelNeedsPassword = false;
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
       if ((action.id == "org.freedesktop.login1.suspend" ||
@@ -243,14 +242,7 @@ in
     # Productivity
     # Electron does not know niri as a desktop and would keep Obsidian's keychain in plain text; this
     # names the keyring that is running (the same flag Signal gets).
-    # Obsidian 1.15.1 is built for Electron 43 (its own download carries 43.8.9); nixpkgs runs it on the
-    # newest one, and on 45 it shows an "Error" box at every start (a request's frame is no longer always
-    # there: "Cannot read properties of undefined (reading 'origin')"). When Obsidian is updated, read the
-    # version its download carries (`strings obsidian | grep -m1 -o 'Electron/[0-9.]*'`) and follow it.
-    (obsidian.override {
-      electron = electron_43;
-      commandLineArgs = "--password-store=gnome-libsecret";
-    })
+    (obsidian.override { commandLineArgs = "--password-store=gnome-libsecret"; })
     # Sets up the OnlyKey's slots (NW.js), and the two wallet apps (Electron).
     (ownChromium onlykey "onlykey")
     (ownChromium trezor-suite "trezor-suite")
