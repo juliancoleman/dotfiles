@@ -16,10 +16,10 @@ prev.lib.optionalAttrs prev.stdenv.hostPlatform.isAarch64 {
       upstream = prev.ledger-live-desktop;
       electron = prev.electron_45;
       addon = rec {
-        version = "2.10.0";
+        version = "2.11.0";
         src = prev.fetchurl {
           url = "https://registry.npmjs.org/@ledgerhq/zcash-utils-linux-arm64-gnu/-/zcash-utils-linux-arm64-gnu-${version}.tgz";
-          hash = "sha512-bI7xfyXE6dqCapCp2UlPzskRqkFns1Yail/b5OFwVJ1FKezMv0EVhnGdtnWP4qGV/t7qicPnMV1R0gJaQlbURg==";
+          hash = "sha512-KdHAN4RILXaGZe2S1F1u0EZ5itPGOR8Uk5q74XwPyiPB+7CF6mFSpzujg70H23JsmR9EeO5fotf6K9X/MxUDVg==";
         };
       };
       contents = prev.appimageTools.extract { inherit (upstream) pname version src; };
