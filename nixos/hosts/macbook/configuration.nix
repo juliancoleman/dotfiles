@@ -6,8 +6,6 @@
     inputs.apple-silicon.nixosModules.apple-silicon-support
     ../../shared/system.nix
     ../../shared/services/backup.nix
-    ../../shared/services/radicale.nix
-    ../../shared/services/photos.nix
   ];
 
   # ── Boot (m1n1 and U-Boot hand over to systemd-boot; U-Boot's EFI has no writable variables) ──
@@ -57,9 +55,9 @@
   hardware.asahi.enable = true;
 
   # ── Lid ──
-  # Closed while on power, the laptop keeps running: it is the home server, and a display on a cable
-  # is what it is closed for. logind's own rule covers a second display (HandleLidSwitchDocked, "ignore"
-  # by default); this covers the rest of the time on power. Closed on battery it sleeps, as before.
+  # Closed while on power, the laptop keeps running, for a display on a cable and for whatever is working on
+  # it. logind's own rule covers a second display (HandleLidSwitchDocked, "ignore" by default); this covers
+  # the rest of the time on power. Closed on battery it sleeps, as before.
   services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
 
   # ── Battery: hold at 80%, top up to 100% once a week ──
@@ -136,8 +134,17 @@
     keyMap = "us";
   };
 
-  # The bare repositories every computer pushes its code to (`git clone julian@macbook-pro.local:git/<name>.git`).
+  # The bare repositories every computer pushes its code to (`git clone julian@macbook-pro.local:git/<name>.git`),
+  # until Gitea on the server has them.
   services.restic.backups.nas.paths = [ "/home/julian/git" ];
+  # The name they are reached by, whatever address DHCP hands this machine.
+  services.avahi = {
+    openFirewall = true;
+    settings.publish = {
+      disable-publishing = false;
+      publish-addresses = true;
+    };
+  };
 
   system.stateVersion = "25.11";
 }

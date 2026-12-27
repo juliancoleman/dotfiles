@@ -52,13 +52,13 @@
   };
 
   # ── Home services (what every machine needs to use them) ──
-  # The MacBook serves contacts and calendar at https://macbook-pro.local (hosts/macbook/services.nix).
-  # That name resolves over mDNS, and its certificate comes from the MacBook's own one-certificate CA.
+  # The server has the contacts, calendar, photos and code at https://server.local (hosts/server). That name
+  # resolves over mDNS, and its certificate comes from the server's own one-certificate CA.
   services.avahi = {
     enable = true;
     nssmdns4 = true;
   };
-  security.pki.certificateFiles = [ ../hosts/macbook/home-ca.crt ];
+  security.pki.certificateFiles = [ ./home-ca.crt ];
 
   # ── Vault and game-save sync ──
   # Syncthing keeps ~/obsidian-vault and ~/game-saves the same on every machine. It stays on the home

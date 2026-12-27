@@ -4,8 +4,8 @@ let
   # The session's helper scripts, on PATH under the names niri/config.kdl binds.
   script = name: pkgs.writeScriptBin "niri-${name}" (builtins.readFile (../niri + "/${name}.sh"));
   # The machine that hosts the home services, and its one-site certificate authority.
-  server = "macbook-pro.local";
-  homeCa = ../hosts/macbook/home-ca.crt;
+  server = "server.local";
+  homeCa = ./home-ca.crt;
   open = "${pkgs.xdg-utils}/bin/xdg-open";
   # What opens in the editor. The shell sends any other text it can read there too (Launcher/Opener).
   textTypes = [
@@ -267,6 +267,8 @@ in
   home.activation.trustHomeServer = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     db="$HOME/.pki/nssdb"
     [ -f "$db/cert9.db" ] || { mkdir -p "$db"; ${pkgs.nss.tools}/bin/certutil -d "sql:$db" -N --empty-password; }
+    # An earlier server's certificate under this name would keep the new one out.
+    ${pkgs.nss.tools}/bin/certutil -d "sql:$db" -D -n "Home server" 2>/dev/null || true
     ${pkgs.nss.tools}/bin/certutil -d "sql:$db" -A -t "C,," -n "Home server" -i ${homeCa}
   '';
   # ── Session variables & paths ──────────────────────────────────

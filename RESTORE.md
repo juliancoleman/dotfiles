@@ -1,23 +1,29 @@
 # Restoring from backup
 
-Read this when the MacBook is lost, dead, or freshly reinstalled. It lists what is backed up, what you
+Read this when the home server is lost, dead, or freshly reinstalled. It lists what is backed up, what you
 need to get it back, and the commands. No secrets are written here; they are in Bitwarden.
 
 ## What is backed up
 
-The MacBook backs up its service data every night with restic (`nixos/hosts/macbook/services.nix`):
+The server backs up its service data every night with restic (`nixos/shared/services/backup.nix`):
 
 | Path | What it is |
 | --- | --- |
 | `/var/lib/radicale` | Calendar and the phone address book. The calendar exists nowhere else. |
-| `/var/lib/home-tls` | The HTTPS certificate for `macbook-pro.local` and its CA certificate |
-| `/home/julian/obsidian-vault` | The MacBook's copy of the vault |
+| `/var/lib/home-tls` | The HTTPS certificate for `server.local` and its CA certificate |
+| `/home/julian/obsidian-vault` | The server's copy of the vault |
 | `/home/julian/.config/syncthing/{config.xml,cert.pem,key.pem}` | Syncthing's identity and pairings |
+| `/home/julian/game-saves` | Emulator saves and memory cards |
+| `/home/julian/.omp/agent/sessions` | omp's conversations from the computers |
+| `/var/lib/gitea/dump` | Gitea's nightly dump: repositories, database, data and configuration |
 
-The repository is `backups/macbook-pro` on the NAS (share `H` on the router, `192.168.0.1`). It is
+Immich is not in here: its photos and its nightly database dumps are on the NAS under `Photos/`. The MacBook
+still backs up its own `~/git`, vault and saves to `backups/macbook-pro`, with the same password.
+
+The repository is `backups/server` on the NAS (share `H` on the router, `192.168.0.1`). It is
 encrypted; the NAS holds nothing readable. It keeps 14 daily, 8 weekly and 12 monthly snapshots.
 
-**Not covered:** anything else on the MacBook, the desktop, and the NAS's own contents. The repository
+**Not covered:** anything else on the computers, and the NAS's own contents. The repository
 lives only on the NAS, in the house. There is no off-site copy yet.
 
 ## What you need
@@ -26,7 +32,7 @@ From Bitwarden:
 
 - **NAS login** (the router share's username and password)
 - **MacBook restic backup (NAS)** (the repository password; without it the backup cannot be opened)
-- **MacBook disk passphrase**, if the MacBook itself is being started
+- **Server disk passphrase**, if the server itself is being started
 - **Radicale (contacts and calendar)**, to reconnect the phone afterwards
 
 And a Linux machine on the home network with Nix (either NixOS host will do).
@@ -41,21 +47,21 @@ sudo mkdir -p /mnt/nas
 sudo mount -t cifs //192.168.0.1/H /mnt/nas -o credentials=/tmp/nas.credentials,vers=2.0
 ```
 
-On the MacBook itself none of that is needed: `/mnt/nas` mounts by itself when you look into it.
+On our own machines none of that is needed: `/mnt/nas` mounts by itself when you look into it.
 
 List the snapshots and restore the newest into a scratch folder (restic asks for the repository password):
 
 ```bash
 nix shell nixpkgs#restic
-sudo restic -r /mnt/nas/backups/macbook-pro snapshots
-sudo restic -r /mnt/nas/backups/macbook-pro restore latest --target /tmp/restore
+sudo restic -r /mnt/nas/backups/server snapshots
+sudo restic -r /mnt/nas/backups/server restore latest --target /tmp/restore
 ```
 
 The files are now under `/tmp/restore`, at their original paths. Remove `/tmp/nas.credentials` when done.
 
-## Put them back on a rebuilt MacBook
+## Put them back on a rebuilt server
 
-After `nixos-rebuild switch --impure --flake .#macbook-pro` has created the services:
+After `nixos-rebuild switch --flake .#server` has created the services:
 
 ```bash
 sudo systemctl stop radicale caddy syncthing contacts-export.timer tracker-export.timer
@@ -70,9 +76,9 @@ All four copies need `sudo`: restic restores as root, and `/tmp/restore` is clos
 `cp -a` keeps each file's owner, so the vault and Syncthing files still end up yours.
 
 Restoring `/var/lib/home-tls` keeps the certificate the phone and the desktop already trust. Without it
-the MacBook makes a new one on first start, and each device has to trust the new `ca.crt`: the phone
-when DAVx⁵ next asks, and both NixOS hosts by copying `/var/lib/home-tls/ca.crt` over
-`nixos/hosts/macbook/home-ca.crt` in this repo and rebuilding.
+the server makes a new one on first start, and each device has to trust the new `ca.crt`: the phone
+when DAVx⁵ next asks, and the NixOS hosts by copying `/var/lib/home-tls/ca.crt` over
+`nixos/shared/home-ca.crt` in this repo and rebuilding.
 
 Then set the secrets again, which are never backed up:
 
