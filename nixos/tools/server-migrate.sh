@@ -68,6 +68,8 @@ receive() {
   systemctl start radicale.service contacts-export.timer tracker-export.timer
   echo "Calendar and contacts are in place."
 
+  # The rebuild tried to mount the library before there was a NAS login.
+  systemctl reset-failed
   echo "Restoring Immich's database…"
   local file=/mnt/photos/backups/$dump
   gzip -t "$file"
