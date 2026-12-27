@@ -1,9 +1,14 @@
 # Home server: Beelink Mini S12 Pro (Intel N100, 16 GB RAM, 512 GB SSD). Always on, no desktop session.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   imports = [
     ./hardware-configuration.nix
     ../../shared/base.nix
+    ../../shared/services/backup.nix
+    ../../shared/services/radicale.nix
+    ../../shared/services/photos.nix
+    ../../shared/services/gitea.nix
+    ../../shared/services/brave-sync.nix
   ];
 
   # ── Boot ──
@@ -26,11 +31,9 @@
   # ── Networking ──
   networking.hostName = "server";
   services.tailscale.enable = true;
-  # Other devices find it as server.local, whatever address DHCP hands it.
-  services.avahi.settings.publish = {
-    disable-publishing = false;
-    publish-addresses = true;
-  };
+
+  # omp's conversations, which Syncthing brings here from the computers.
+  services.restic.backups.nas.paths = [ "/home/julian/.omp/agent/sessions" ];
 
   environment.systemPackages = with pkgs; [
     btop
@@ -38,6 +41,13 @@
     jq
     neovim
     ripgrep
+    (writeShellApplication {
+      name = "server-migrate";
+      runtimeInputs = [ gzip gnused gnutar util-linux config.services.postgresql.package config.services.gitea.package ];
+      text = builtins.readFile ../../tools/server-migrate.sh;
+      # What the script puts into an ssh command line is meant to expand before it is sent.
+      excludeShellChecks = [ "SC2029" ];
+    })
   ];
 
   system.stateVersion = "27.05";

@@ -1,11 +1,9 @@
-# Home services hosted on this machine: contacts and calendar (Radicale) behind TLS (Caddy),
-# the vault → phone address book exporter, and a nightly backup of the service data to the NAS.
-# What a machine needs to use them (name resolution, the CA, Syncthing) is in shared/system.nix.
+# Contacts and calendar (Radicale) behind TLS (Caddy), and the vault → phone address book and tracker →
+# calendar exporters. What a machine needs to use them (name resolution, the CA, Syncthing) is in
+# shared/base.nix; the nightly backup they add their data to is backup.nix.
 #
 # Secrets stay out of the repo, in /var/lib/secrets:
 #   radicale.htpasswd     home-secret radicale (the reader's line is added by calendar-reader-login)
-#   restic-password       home-secret backup
-#   nas.credentials       two lines by hand: username=…  password=…
 #   calendar-reader.key   generated here; each computer's shell has a copy in ~/.config/qs/calendar.key
 { config, lib, pkgs, ... }:
 let
@@ -23,9 +21,6 @@ let
 
   exportPython = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
   owned = { user = "radicale"; group = "radicale"; };
-
-  # The NAS itself is mounted at /mnt/nas by shared/system.nix; this is its address, for reachability checks.
-  nasAddress = builtins.elemAt (lib.splitString "/" config.fileSystems."/mnt/nas".device) 2;
   homeSecret = pkgs.writeShellApplication {
     name = "home-secret";
     runtimeInputs = [ pkgs.mkpasswd ];
@@ -48,6 +43,10 @@ let
     <p>Immich. The phone app uses this same address.</p>
     <a href="/.web/">Calendars and address books</a>
     <p>Radicale's own page, for creating or removing them. Events are edited in a calendar app.</p>
+    ${lib.optionalString config.services.gitea.enable ''
+      <a href="${config.services.gitea.settings.server.ROOT_URL}">Code</a>
+      <p>Gitea.</p>
+    ''}
     <a href="http://127.0.0.1:8384/">Syncthing on this device</a>
     <p>Each device has its own; this link opens the one you are sitting at.</p>
     </html>
@@ -271,44 +270,7 @@ in
     };
   };
 
-  # ── Backup to the NAS ──
   environment.systemPackages = [ homeSecret ];
 
-  # Encrypted before it leaves this machine; the NAS only ever holds the repository.
-  services.restic.backups.nas = {
-    repository = "/mnt/nas/backups/${config.networking.hostName}";
-    passwordFile = "/var/lib/secrets/restic-password";
-    initialize = true;
-    paths = [
-      "/var/lib/radicale"
-      tlsDir
-      "/home/julian/obsidian-vault"
-      # PCSX2 memory cards and other emulator saves, which Syncthing brings here from the desktop.
-      "/home/julian/game-saves"
-      # The bare repositories every computer pushes its code to (`git clone julian@macbook-pro.local:git/<name>.git`).
-      "/home/julian/git"
-      "/home/julian/.config/syncthing/config.xml"
-      "/home/julian/.config/syncthing/cert.pem"
-      "/home/julian/.config/syncthing/key.pem"
-    ];
-    pruneOpts = [ "--keep-daily 14" "--keep-weekly 8" "--keep-monthly 12" ];
-    timerConfig = {
-      OnCalendar = "daily";
-      Persistent = true;
-      RandomizedDelaySec = "20min";
-    };
-  };
-  systemd.services.restic-backups-nas = {
-    # Skipped, not failed, until `home-secret backup` has been run.
-    unitConfig.ConditionFileNotEmpty = "/var/lib/secrets/restic-password";
-    # Skipped, not failed, away from home. The timer catches up at the instant of waking, seconds before
-    # Wi-Fi is back, so the NAS gets 90 s to answer before the run is given up for the day.
-    serviceConfig.ExecCondition = pkgs.writeShellScript "nas-reachable" ''
-      for attempt in {1..18}; do
-        ${pkgs.coreutils}/bin/timeout 3 ${pkgs.bash}/bin/bash -c 'exec 3<>/dev/tcp/${nasAddress}/445' 2>/dev/null && exit 0
-        ${pkgs.coreutils}/bin/sleep 5
-      done
-      exit 1
-    '';
-  };
+  services.restic.backups.nas.paths = [ "/var/lib/radicale" tlsDir ];
 }

@@ -5,8 +5,9 @@
     ./hardware-configuration.nix
     inputs.apple-silicon.nixosModules.apple-silicon-support
     ../../shared/system.nix
-    ./services.nix
-    ./photos.nix
+    ../../shared/services/backup.nix
+    ../../shared/services/radicale.nix
+    ../../shared/services/photos.nix
   ];
 
   # ── Boot (m1n1 and U-Boot hand over to systemd-boot; U-Boot's EFI has no writable variables) ──
@@ -134,6 +135,9 @@
     earlySetup = true;
     keyMap = "us";
   };
+
+  # The bare repositories every computer pushes its code to (`git clone julian@macbook-pro.local:git/<name>.git`).
+  services.restic.backups.nas.paths = [ "/home/julian/git" ];
 
   system.stateVersion = "25.11";
 }

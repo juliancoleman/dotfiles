@@ -45,7 +45,7 @@ in
     settings.backup.database.keepLastAmount = 30;
   };
 
-  # The certificate services.nix makes is for this machine's name, whatever the port.
+  # The certificate radicale.nix makes is for this machine's name, whatever the port.
   services.caddy.virtualHosts."${site}:${toString httpsPort}".extraConfig = ''
     tls /var/lib/home-tls/server.crt /var/lib/home-tls/server.key
     reverse_proxy 127.0.0.1:${toString config.services.immich.port}
