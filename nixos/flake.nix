@@ -55,5 +55,10 @@
       system = "aarch64-linux";
       modules = [ ./hosts/macbook/configuration.nix ];
     };
+    # Home server — Beelink Mini S12 Pro, Intel N100. No desktop session, so no Home Manager setup.
+    nixosConfigurations.server = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [ ./hosts/server/configuration.nix ];
+    };
   };
 }
